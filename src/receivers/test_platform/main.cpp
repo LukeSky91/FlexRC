@@ -20,6 +20,31 @@ static uint8_t pwmFromAxis(int8_t axis)
     return (uint8_t)((clamped * 255U + 50U) / 100U);
 }
 
+// Silnik DC przez L298N: znak osi = kierunek, modul = PWM na ENA.
+static void motorSet(int8_t axis)
+{
+    int16_t v = axis;
+#if MOTOR_INVERT
+    v = -v;
+#endif
+    const int16_t mag = (v < 0) ? -v : v;
+    if (mag <= MOTOR_DEADZONE)
+    {
+        // Martwa strefa: wybieg (oba IN w stanie niskim, ENA = 0)
+        analogWrite(MOTOR_ENA_PIN, 0);
+        digitalWrite(MOTOR_IN1_PIN, LOW);
+        digitalWrite(MOTOR_IN2_PIN, LOW);
+        return;
+    }
+
+    const int16_t clamped = (mag > 100) ? 100 : mag;
+    const uint8_t pwm = (uint8_t)map(clamped, MOTOR_DEADZONE + 1, 100, MOTOR_PWM_MIN, MOTOR_PWM_MAX);
+
+    digitalWrite(MOTOR_IN1_PIN, (v > 0) ? HIGH : LOW);
+    digitalWrite(MOTOR_IN2_PIN, (v > 0) ? LOW : HIGH);
+    analogWrite(MOTOR_ENA_PIN, pwm);
+}
+
 static uint8_t batteryPctFromMv(uint32_t mv)
 {
     if (mv <= BATTERY_CELL_EMPTY_MV)
@@ -65,12 +90,14 @@ void setup()
 #endif
     pinMode(BATTERY_PIN, INPUT);
     pinMode(STEERING_PWM_PIN, OUTPUT);
-    pinMode(THROTTLE_PWM_PIN, OUTPUT);
     analogWrite(STEERING_PWM_PIN, 0);
-    analogWrite(THROTTLE_PWM_PIN, 0);
+    pinMode(MOTOR_ENA_PIN, OUTPUT);
+    pinMode(MOTOR_IN1_PIN, OUTPUT);
+    pinMode(MOTOR_IN2_PIN, OUTPUT);
+    motorSet(0);
 
 #if SERIAL_ENABLED
-    Serial.println("Receiver (Nano) start");
+    Serial.println("Receiver (test platform, L298N) start");
 #endif
 }
 
@@ -125,8 +152,15 @@ void loop()
     }
 #endif
 
+    // Failsafe: brak ramek -> stop
+    const bool linkOk = (lastRxAt != 0) && (millis() - lastRxAt <= RX_FAILSAFE_MS);
+    if (!linkOk)
+    {
+        lastRx = CommFrame{};
+    }
+
     analogWrite(STEERING_PWM_PIN, pwmFromAxis(lastRx.rx));
-    analogWrite(THROTTLE_PWM_PIN, pwmFromAxis(lastRx.ly));
+    motorSet(lastRx.ly);
 
     // Log every 250 ms
     if (millis() - lastLog >= 250)

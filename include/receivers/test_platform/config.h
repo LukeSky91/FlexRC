@@ -23,8 +23,20 @@ static const uint8_t NRF_ADDR[5] = {'R', 'C', '0', '0', '1'};
 #define BATTERY_CELL_EMPTY_MV 3300U
 #define BATTERY_CELL_FULL_MV 4200U
 
-#define STEERING_PWM_PIN 9
-#define THROTTLE_PWM_PIN 10
+// Kierunek (os RX) - nadal dioda PWM
+#define STEERING_PWM_PIN 10
+
+// Gaz (os LY) - silnik DC przez modul L298N (kanal A)
+#define MOTOR_ENA_PIN 9    // PWM -> ENA (zworka ENA zdjeta)
+#define MOTOR_IN1_PIN 4    // kierunek
+#define MOTOR_IN2_PIN 5    // kierunek
+#define MOTOR_DEADZONE 8   // |LY| <= tej wartosci -> silnik stoi
+#define MOTOR_PWM_MIN 70   // min. wypelnienie (0..255), ponizej silnik zwykle buczy i stoi
+#define MOTOR_PWM_MAX 255
+#define MOTOR_INVERT 0     // 1 = zamien przod/tyl bez przekladania kabli
+
+// Brak ramki dluzej niz tyle -> silnik stop, dioda kierunku zgaszona
+#define RX_FAILSAFE_MS 300
 
 #define SERIAL_ENABLED 1
 #define SERIAL_BAUD 115200
