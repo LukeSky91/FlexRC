@@ -23,3 +23,4 @@ _autosave-*
 # VSCode Local History
 .history/
 *.lck
+PCB/FlexRC_V2/FlexRC-backups
