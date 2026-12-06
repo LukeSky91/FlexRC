@@ -69,21 +69,14 @@
           "thermal_relief_spoke_width": 0.5
         }
       },
-      "diff_pair_dimensions": [],
-      "drc_exclusions": [
-        [
-          "silk_edge_clearance|132918000|124200000|dd4ed02d-0ebe-4c1c-8846-9dd4e21268a7|370c5f23-7654-4f7d-a137-80bf98f12a72",
-          ""
-        ],
-        [
-          "silk_edge_clearance|142824000|37200000|2525dcdb-4f1a-4ab8-8a98-edcbdf9b4bab|dcf4bf2e-fded-471f-b84d-44ec2fdf672e",
-          ""
-        ],
-        [
-          "silk_edge_clearance|157556000|37200000|2525dcdb-4f1a-4ab8-8a98-edcbdf9b4bab|95b6f1dc-be7b-4527-acb2-0c83deb00385",
-          ""
-        ]
+      "diff_pair_dimensions": [
+        {
+          "gap": 0.0,
+          "via_gap": 0.0,
+          "width": 0.0
+        }
       ],
+      "drc_exclusions": [],
       "meta": {
         "version": 2
       },
@@ -216,7 +209,9 @@
           "td_width_to_size_filter_ratio": 0.9
         }
       ],
-      "track_widths": [],
+      "track_widths": [
+        0.0
+      ],
       "tuning_pattern_settings": {
         "diff_pair_defaults": {
           "corner_radius_percentage": 80,
@@ -243,7 +238,12 @@
           "spacing": 0.6
         }
       },
-      "via_dimensions": [],
+      "via_dimensions": [
+        {
+          "diameter": 0.0,
+          "drill": 0.0
+        }
+      ],
       "zones_allow_external_fillets": false
     },
     "ipc2581": {
@@ -253,7 +253,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": "V1"
+      "sch_revision": "V2"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -525,6 +525,45 @@
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
+      },
+      {
+        "name": "3.3V",
+        "pcb_color": "rgb(255, 0, 255)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.0,
+        "tuning_profile": ""
+      },
+      {
+        "name": "5V",
+        "pcb_color": "rgb(132, 0, 132)",
+        "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.0,
+        "tuning_profile": ""
+      },
+      {
+        "name": "8V",
+        "pcb_color": "rgb(72, 0, 0)",
+        "priority": 4,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.0,
+        "tuning_profile": ""
+      },
+      {
+        "name": "8V_SW",
+        "pcb_color": "rgb(132, 0, 0)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.0,
+        "tuning_profile": ""
+      },
+      {
+        "name": "GND",
+        "pcb_color": "rgb(0, 0, 255)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "tuning_profile": ""
       }
     ],
     "meta": {
@@ -534,8 +573,36 @@
     "netclass_assignments": null,
     "netclass_patterns": [
       {
-        "netclass": "Default",
-        "pattern": "GP11"
+        "netclass": "8V",
+        "pattern": "+8V"
+      },
+      {
+        "netclass": "3.3V",
+        "pattern": "+3.3V"
+      },
+      {
+        "netclass": "5V",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "GND",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "8V_SW",
+        "pattern": "Net-(Q1-S)"
+      },
+      {
+        "netclass": "8V_SW",
+        "pattern": "Net-(J1-Pin_2)"
+      },
+      {
+        "netclass": "8V_SW",
+        "pattern": "Net-(Q1-G)"
+      },
+      {
+        "netclass": "8V_SW",
+        "pattern": "Net-(SW_PWR_1-C)"
       }
     ]
   },
@@ -717,7 +784,7 @@
         "uuid": "0116ad82-ac95-4a03-bd4e-94de3191d2e0"
       }
     ],
-    "used_designators": "R11,R32,#FLG4,#PWR52,#PWR84-86,D6,Q1,C29,DS1-2,SW1,J2",
+    "used_designators": "R11,R16,R23,R32-45,#FLG4-6,JOY_L_2,D6,#PWR35-38,#PWR45,#PWR52,#PWR84-111,Q1,C15,C29-37,DS1-4,SW1,J2-3,A2,CP2,DP2,TP6,TX2,JOY_R_2,SW_ENC2,SW_F4-8",
     "variants": []
   },
   "sheets": [
@@ -735,7 +802,11 @@
     ],
     [
       "e8e351e4-faf1-4c4b-86a9-7821414fba43",
-      "Buttons_Joys"
+      "Joys_encoder"
+    ],
+    [
+      "976664c7-57b3-4288-9670-dca97cedca70",
+      "Buttons"
     ],
     [
       "cc30013f-e3c0-4b7a-855c-63dbc26cdfb4",

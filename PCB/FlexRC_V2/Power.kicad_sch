@@ -6,8 +6,8 @@
 	(paper "A4")
 	(title_block
 		(title "FlexRC")
-		(date "2026-03-06")
-		(rev "V1")
+		(date "2026-12-05")
+		(rev "V2")
 		(company "Flex Electronics")
 		(comment 1 "Luke")
 		(comment 2 "https://github.com/LukeSky91/FlexRC")
@@ -3024,12 +3024,6 @@
 		(uuid "00ac6c0e-5dd9-47f3-af68-8dc52c0fbbb2")
 	)
 	(junction
-		(at 58.42 53.34)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "23d3a016-ea40-4e7c-8379-8e1773c727ab")
-	)
-	(junction
 		(at 181.61 54.61)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3048,6 +3042,12 @@
 		(uuid "2e774b54-3038-4942-b2fe-d05825fbf983")
 	)
 	(junction
+		(at 63.5 38.1)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "3089161b-2218-4287-9753-c3478d258a24")
+	)
+	(junction
 		(at 194.31 39.37)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3058,12 +3058,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "44f05178-43f8-4c57-9a77-05cebfd1332f")
-	)
-	(junction
-		(at 63.5 38.1)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "48990436-ab52-435e-8102-8b37b0d1e2f3")
 	)
 	(junction
 		(at 194.31 54.61)
@@ -3108,6 +3102,12 @@
 		(uuid "909b034a-43b9-4f9a-bdee-95c788b07d86")
 	)
 	(junction
+		(at 63.5 68.58)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "9e33b89b-3a22-4f09-884b-33ca16663c86")
+	)
+	(junction
 		(at 194.31 57.15)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3124,12 +3124,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "d5590126-6356-471a-8fcd-31eb6ddce60d")
-	)
-	(junction
-		(at 63.5 68.58)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "ddb856ab-a786-4b11-bd72-f52f99933b75")
 	)
 	(no_connect
 		(at 168.91 34.29)
@@ -3159,16 +3153,6 @@
 	)
 	(wire
 		(pts
-			(xy 58.42 68.58) (xy 63.5 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "092a0b9d-7476-4597-83f2-942c0e017bb1")
-	)
-	(wire
-		(pts
 			(xy 129.54 54.61) (xy 147.32 54.61)
 		)
 		(stroke
@@ -3186,16 +3170,6 @@
 			(type default)
 		)
 		(uuid "0b22e02d-14a2-432c-8060-313648131d9a")
-	)
-	(wire
-		(pts
-			(xy 58.42 53.34) (xy 58.42 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0b507205-7919-4923-bb1d-3c62d21b9e3f")
 	)
 	(wire
 		(pts
@@ -3257,16 +3231,6 @@
 		)
 		(uuid "1f3e76fd-6dd2-4fdc-ba82-ba3fb1e456c1")
 	)
-	(wire
-		(pts
-			(xy 97.79 55.88) (xy 99.06 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "22e9d2b7-3e24-42ee-8b19-f6ec987fcd92")
-	)
 	(polyline
 		(pts
 			(xy 109.22 52.07) (xy 120.65 52.07)
@@ -3289,23 +3253,13 @@
 	)
 	(wire
 		(pts
-			(xy 44.45 33.02) (xy 44.45 49.53)
+			(xy 44.45 29.21) (xy 44.45 49.53)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "2bfcb7ee-bc5c-48d0-837d-df9e32c8c5dc")
-	)
-	(wire
-		(pts
-			(xy 58.42 53.34) (xy 63.5 53.34)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2cecfceb-b3ab-470b-b3a0-06f67119f581")
 	)
 	(wire
 		(pts
@@ -3389,7 +3343,17 @@
 	)
 	(wire
 		(pts
-			(xy 44.45 57.15) (xy 44.45 74.93)
+			(xy 63.5 68.58) (xy 82.55 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4d070332-8ed0-4b65-9d1f-5e47d32bd8f9")
+	)
+	(wire
+		(pts
+			(xy 44.45 57.15) (xy 44.45 77.47)
 		)
 		(stroke
 			(width 0)
@@ -3416,16 +3380,6 @@
 			(type default)
 		)
 		(uuid "56c99da2-7292-47ad-983d-bf170a24b492")
-	)
-	(wire
-		(pts
-			(xy 82.55 68.58) (xy 63.5 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "56d5a497-bb70-4be3-a78e-a1f4a72021d8")
 	)
 	(wire
 		(pts
@@ -3459,7 +3413,7 @@
 	)
 	(wire
 		(pts
-			(xy 44.45 33.02) (xy 99.06 33.02)
+			(xy 44.45 29.21) (xy 99.06 29.21)
 		)
 		(stroke
 			(width 0)
@@ -3549,7 +3503,7 @@
 	)
 	(wire
 		(pts
-			(xy 99.06 33.02) (xy 99.06 50.8)
+			(xy 99.06 29.21) (xy 99.06 50.8)
 		)
 		(stroke
 			(width 0)
@@ -3559,7 +3513,7 @@
 	)
 	(wire
 		(pts
-			(xy 44.45 74.93) (xy 99.06 74.93)
+			(xy 44.45 77.47) (xy 97.79 77.47)
 		)
 		(stroke
 			(width 0)
@@ -3589,17 +3543,7 @@
 	)
 	(wire
 		(pts
-			(xy 58.42 53.34) (xy 58.42 38.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "845c1719-3550-4b00-8137-d96b916852d2")
-	)
-	(wire
-		(pts
-			(xy 53.34 53.34) (xy 58.42 53.34)
+			(xy 53.34 53.34) (xy 63.5 53.34)
 		)
 		(stroke
 			(width 0)
@@ -3789,7 +3733,7 @@
 	)
 	(wire
 		(pts
-			(xy 99.06 55.88) (xy 99.06 74.93)
+			(xy 97.79 55.88) (xy 97.79 77.47)
 		)
 		(stroke
 			(width 0)
@@ -3816,16 +3760,6 @@
 			(type default)
 		)
 		(uuid "c31cc479-bc9c-48b0-908b-bbe158024fd5")
-	)
-	(wire
-		(pts
-			(xy 58.42 38.1) (xy 63.5 38.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c502f492-94e8-4c81-8568-00ad3fbfff37")
 	)
 	(wire
 		(pts
@@ -5202,6 +5136,84 @@
 		)
 	)
 	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 63.5 38.1 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "68348153-290c-4979-ac22-f4e6e57eeafc")
+		(property "Reference" "#FLG05"
+			(at 63.5 36.195 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 63.5 33.02 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 63.5 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 63.5 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Special symbol for telling ERC where power comes from"
+			(at 63.5 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7c0c7deb-57d4-46d2-9ab5-70214a3102ed")
+		)
+		(instances
+			(project "FlexRC"
+				(path "/0116ad82-ac95-4a03-bd4e-94de3191d2e0/7e166add-16b4-495d-9eb5-24168b257373"
+					(reference "#FLG05")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:R")
 		(at 209.55 116.84 180)
 		(unit 1)
@@ -6382,7 +6394,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Radial_D5.0mm_H5.0mm_P2.00mm"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
 			(at 235.9152 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -6785,7 +6797,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Radial_D5.0mm_H5.0mm_P2.00mm"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"
 			(at 195.2752 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -7072,6 +7084,84 @@
 			(project "FlexRC"
 				(path "/0116ad82-ac95-4a03-bd4e-94de3191d2e0/7e166add-16b4-495d-9eb5-24168b257373"
 					(reference "#FLG03")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 63.5 68.58 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "fd6b74db-a2b4-4983-b607-5588da57143e")
+		(property "Reference" "#FLG06"
+			(at 63.5 70.485 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 63.5 73.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 63.5 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 63.5 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Special symbol for telling ERC where power comes from"
+			(at 63.5 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2b5fa7b0-f75a-4ef4-a68a-cb19eec3fddf")
+		)
+		(instances
+			(project "FlexRC"
+				(path "/0116ad82-ac95-4a03-bd4e-94de3191d2e0/7e166add-16b4-495d-9eb5-24168b257373"
+					(reference "#FLG06")
 					(unit 1)
 				)
 			)

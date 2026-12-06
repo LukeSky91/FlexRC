@@ -6,15 +6,15 @@
 	(paper "A4")
 	(title_block
 		(title "FlexRC")
-		(date "2026-03-06")
-		(rev "V1")
+		(date "2026-12-05")
+		(rev "V2")
 		(company "Flex Electronics")
 		(comment 1 "Luke")
 		(comment 2 "https://github.com/LukeSky91/FlexRC")
 	)
 	(lib_symbols)
 	(sheet
-		(at 25.4 63.5)
+		(at 24.765 53.975)
 		(size 38.1 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -30,7 +30,7 @@
 		)
 		(uuid "38579fdb-5ac6-4328-8b11-3c58f6408327")
 		(property "Sheetname" "MCU_RADIO_OLED"
-			(at 25.4 62.7884 0)
+			(at 24.765 53.2634 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -41,7 +41,7 @@
 			)
 		)
 		(property "Sheetfile" "MCU.kicad_sch"
-			(at 25.4 89.4846 0)
+			(at 24.765 79.9596 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -60,7 +60,7 @@
 		)
 	)
 	(sheet
-		(at 25.4 25.4)
+		(at 24.13 20.32)
 		(size 38.1 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -76,7 +76,7 @@
 		)
 		(uuid "7e166add-16b4-495d-9eb5-24168b257373")
 		(property "Sheetname" "Power"
-			(at 25.4 24.6884 0)
+			(at 24.13 19.6084 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -87,7 +87,7 @@
 			)
 		)
 		(property "Sheetfile" "Power.kicad_sch"
-			(at 25.4 51.3846 0)
+			(at 24.13 46.3046 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -106,7 +106,7 @@
 		)
 	)
 	(sheet
-		(at 76.2 63.5)
+		(at 26.035 123.825)
 		(size 38.1 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -120,9 +120,9 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "cc30013f-e3c0-4b7a-855c-63dbc26cdfb4")
-		(property "Sheetname" "RGBs"
-			(at 76.2 62.7884 0)
+		(uuid "976664c7-57b3-4288-9670-dca97cedca70")
+		(property "Sheetname" "Buttons"
+			(at 26.035 123.1134 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -132,8 +132,8 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "RGBs.kicad_sch"
-			(at 76.2 89.4846 0)
+		(property "Sheetfile" "Buttons.kicad_sch"
+			(at 26.035 149.8096 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -152,7 +152,53 @@
 		)
 	)
 	(sheet
-		(at 76.2 25.4)
+		(at 25.4 160.02)
+		(size 38.1 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "cc30013f-e3c0-4b7a-855c-63dbc26cdfb4")
+		(property "Sheetname" "RGBs"
+			(at 25.4 159.3084 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "RGBs.kicad_sch"
+			(at 25.4 186.0046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FlexRC"
+				(path "/0116ad82-ac95-4a03-bd4e-94de3191d2e0"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 88.265)
 		(size 38.1 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -167,8 +213,8 @@
 			(color 0 0 0 0)
 		)
 		(uuid "e8e351e4-faf1-4c4b-86a9-7821414fba43")
-		(property "Sheetname" "Buttons_Joys"
-			(at 76.2 24.6884 0)
+		(property "Sheetname" "Joys_encoder"
+			(at 25.4 87.5534 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -178,8 +224,8 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "Buttons.kicad_sch"
-			(at 76.2 51.3846 0)
+		(property "Sheetfile" "Joys.kicad_sch"
+			(at 25.4 114.2496 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
