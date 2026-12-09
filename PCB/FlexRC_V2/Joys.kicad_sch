@@ -3568,7 +3568,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "3d15589e-64ff-4cec-bb7a-cdc88f2664dc")
-		(property "Reference" "J2"
+		(property "Reference" "ENC1"
 			(at 260.35 31.7499 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3641,7 +3641,7 @@
 		(instances
 			(project "FlexRC"
 				(path "/0116ad82-ac95-4a03-bd4e-94de3191d2e0/e8e351e4-faf1-4c4b-86a9-7821414fba43"
-					(reference "J2")
+					(reference "ENC1")
 					(unit 1)
 				)
 			)

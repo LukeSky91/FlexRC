@@ -2889,7 +2889,7 @@
 	)
 	(text "DIN"
 		(exclude_from_sim no)
-		(at 129.2595 47.244 0)
+		(at 129.54 70.104 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2911,7 +2911,7 @@
 	)
 	(text "MISO"
 		(exclude_from_sim no)
-		(at 129.2595 70.104 0)
+		(at 129.54 77.724 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2933,7 +2933,7 @@
 	)
 	(text "SCK"
 		(exclude_from_sim no)
-		(at 129.2595 67.564 0)
+		(at 129.54 75.184 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2955,7 +2955,7 @@
 	)
 	(text "RX"
 		(exclude_from_sim no)
-		(at 69.85 64.77 0)
+		(at 69.342 65.024 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2966,7 +2966,7 @@
 	)
 	(text "CS"
 		(exclude_from_sim no)
-		(at 129.2595 57.658 0)
+		(at 129.54 64.77 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2977,7 +2977,7 @@
 	)
 	(text "CE"
 		(exclude_from_sim no)
-		(at 129.2595 65.024 0)
+		(at 129.54 85.344 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2999,7 +2999,7 @@
 	)
 	(text "LX"
 		(exclude_from_sim no)
-		(at 69.85 57.15 0)
+		(at 69.342 57.658 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3010,7 +3010,7 @@
 	)
 	(text "LY"
 		(exclude_from_sim no)
-		(at 69.85 54.61 0)
+		(at 69.342 60.198 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3032,7 +3032,7 @@
 	)
 	(text "SW_D1"
 		(exclude_from_sim no)
-		(at 129.2595 85.852 0)
+		(at 129.54 42.418 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3043,7 +3043,7 @@
 	)
 	(text "JOY L SW"
 		(exclude_from_sim no)
-		(at 69.85 59.944 0)
+		(at 69.342 62.23 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3065,11 +3065,12 @@
 	)
 	(text "ENC_B"
 		(exclude_from_sim no)
-		(at 132.3642 52.578 0)
+		(at 129.54 52.07 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
+			(justify left)
 		)
 		(uuid "6a29c185-613a-46a0-ab77-e85d23552643")
 	)
@@ -3086,7 +3087,7 @@
 	)
 	(text "CSN"
 		(exclude_from_sim no)
-		(at 129.2595 75.184 0)
+		(at 129.54 82.804 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3097,7 +3098,7 @@
 	)
 	(text "PHOTO R"
 		(exclude_from_sim no)
-		(at 69.85 70.104 0)
+		(at 69.342 54.864 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3141,17 +3142,18 @@
 	)
 	(text "ENC_A"
 		(exclude_from_sim no)
-		(at 132.2735 50.038 0)
+		(at 129.54 49.784 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
+			(justify left)
 		)
 		(uuid "b17435bd-cb64-4362-a4c9-c88bd17eebab")
 	)
 	(text "LED_RGB"
 		(exclude_from_sim no)
-		(at 129.2595 77.724 0)
+		(at 129.54 72.644 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3162,7 +3164,7 @@
 	)
 	(text "JOY R SW"
 		(exclude_from_sim no)
-		(at 69.85 67.564 0)
+		(at 69.342 70.104 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3184,7 +3186,7 @@
 	)
 	(text "SW_F1"
 		(exclude_from_sim no)
-		(at 129.2595 80.264 0)
+		(at 129.54 57.404 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3195,7 +3197,7 @@
 	)
 	(text "CLK"
 		(exclude_from_sim no)
-		(at 129.2595 54.864 0)
+		(at 129.54 67.31 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3206,7 +3208,7 @@
 	)
 	(text "D/C"
 		(exclude_from_sim no)
-		(at 129.2595 60.198 0)
+		(at 129.54 62.484 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3217,7 +3219,7 @@
 	)
 	(text "MOSI"
 		(exclude_from_sim no)
-		(at 129.2595 72.898 0)
+		(at 129.54 80.01 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3228,17 +3230,18 @@
 	)
 	(text "SW_R1"
 		(exclude_from_sim no)
-		(at 132.334 42.418 0)
+		(at 129.54 47.244 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
+			(justify left)
 		)
 		(uuid "eac8fc1c-3d88-4adf-a33f-e202b84e1492")
 	)
 	(text "RY"
 		(exclude_from_sim no)
-		(at 69.85 62.484 0)
+		(at 69.342 67.818 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3249,7 +3252,7 @@
 	)
 	(text "RES"
 		(exclude_from_sim no)
-		(at 129.2595 62.738 0)
+		(at 129.54 59.944 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3260,7 +3263,7 @@
 	)
 	(text "BATT"
 		(exclude_from_sim no)
-		(at 69.85 72.644 0)
+		(at 69.342 72.644 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3271,7 +3274,7 @@
 	)
 	(text "SW_U1"
 		(exclude_from_sim no)
-		(at 68.58 75.184 0)
+		(at 69.342 75.184 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3282,7 +3285,7 @@
 	)
 	(text "SW_L1"
 		(exclude_from_sim no)
-		(at 129.2595 82.804 0)
+		(at 129.54 44.958 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -3293,11 +3296,12 @@
 	)
 	(text "ENC_SW"
 		(exclude_from_sim no)
-		(at 133.0597 44.958 0)
+		(at 129.54 54.61 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
+			(justify left)
 		)
 		(uuid "fa0b9ee1-3d8d-40a4-a997-7bfefb50ab08")
 	)
