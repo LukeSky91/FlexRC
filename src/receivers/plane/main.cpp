@@ -199,7 +199,7 @@ static void i2cScan()
         if (addr == 0x68 || addr == 0x69)
         {
             const int who = readReg(addr, 0x75);
-            const char *name = (who == 0x70) ? "MPU-6500" : (who == 0x71) ? "MPU-9250" : (who == 0x68) ? "MPU-6050" : "nieznany";
+            const char *name = (who == 0x70) ? "MPU-6500" : (who == 0x71) ? "MPU-9250" : (who == 0x73) ? "MPU-9255" : (who == 0x68) ? "MPU-6050" : "nieznany";
             Serial.printf("  WHO_AM_I=0x%02X -> %s", who, name);
         }
         else if (addr == 0x76 || addr == 0x77)
