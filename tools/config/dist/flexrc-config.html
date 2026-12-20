@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlexRC – pulpit odbiornika</title>
+<style>
+:root {
+  --bg: #f4f5f7; --card: #fff; --text: #1c1f24; --muted: #6b7280; --line: #e3e5e8;
+  --accent: #2563eb; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111418; --card: #1a1e24; --text: #e8eaed; --muted: #9aa1ab; --line: #2a3038;
+          --accent: #60a5fa; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--text); }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px;
+         background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+header h1 { font-size: 17px; margin: 0; }
+#devinfo { color: var(--muted); font-size: 13px; }
+.spacer { flex: 1; }
+button { font: inherit; padding: 8px 14px; min-height: 40px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--line);
+         background: var(--card); color: var(--text); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.stop { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+nav { display: flex; gap: 4px; padding: 8px 16px 0; }
+nav button { border-radius: 8px 8px 0 0; border-bottom: none; }
+nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+main { padding: 16px; max-width: 980px; margin: 0 auto; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .s { color: var(--muted); font-size: 12px; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+section.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+section.card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+section.card h2 .spacer { flex: 1; }
+.servo { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 14px; align-items: center; padding: 8px 0 4px;
+         border-top: 1px solid var(--line); }
+.servo input[type=range] { grid-column: 1 / -1; }
+.servo:first-of-type { border-top: none; }
+.servo .name { font-weight: 600; white-space: nowrap; } .servo .pin { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 6px; }
+.servo .sw { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.servo .us { text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.seg button { border-radius: 0; } .seg button:first-child { border-radius: 8px 0 0 8px; }
+.seg button:last-child { border-radius: 0 8px 8px 0; } .seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.note { color: var(--muted); font-size: 13px; }
+#log { height: 55vh; min-height: 160px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+       padding: 8px 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
+#log .tx { color: var(--accent); } #log .js { color: var(--muted); }
+.cmdline { display: flex; gap: 8px; margin-top: 8px; }
+.cmdline input { flex: 1; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
+                 background: var(--card); color: var(--text); }
+.tiles.sens { grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
+@media (max-width: 560px) { .tiles.sens { grid-template-columns: repeat(2, 1fr); } }
+.tiles.calv { grid-template-columns: repeat(4, 1fr); margin: 8px 0 0; }
+@media (max-width: 560px) { .tiles.calv { grid-template-columns: repeat(2, 1fr); } }
+section.card h3 { font-size: 13px; margin: 14px 0 4px; color: var(--muted); font-weight: 600; }
+.calwarn { border-left: 3px solid var(--warn); padding: 6px 10px; font-size: 13px; margin: 6px 0; }
+button.sm { padding: 6px 10px; }
+input[type=number] { font: inherit; padding: 6px; border-radius: 8px; border: 1px solid var(--line);
+                     background: var(--card); color: var(--text); }
+.hidden { display: none !important; }
+#nosupport { background: var(--card); border: 1px solid var(--bad); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+
+
+/* ---------- layout helpers ---------- */
+.tiles.stat { grid-template-columns: repeat(3, 1fr); }
+.tiles.stat .wide { grid-column: span 2; }
+#tAcc, #tGyr { font-size: 17px; }
+.btnrow { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 8px 0; }
+.btnrow.steps { grid-template-columns: 1fr 1.6fr 1fr; grid-auto-flow: row; }
+.btnrow .num { display: flex; align-items: center; gap: 6px; }
+.btnrow .num input { width: 100%; text-align: center; min-height: 40px; }
+.seg.full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 8px 0; }
+.seg.full button { padding: 8px 4px; overflow: hidden; text-overflow: ellipsis; }
+.note.gap { margin: 4px 0 10px; }
+.badge { font-size: 12px; font-weight: 600; color: var(--warn); border: 1px solid var(--warn); border-radius: 999px; padding: 1px 8px; }
+button.link { border: none; background: none; color: var(--accent); padding: 4px 0 0; min-height: 0; font-size: 12px; text-decoration: underline; }
+label.chk { display: flex; align-items: center; gap: 8px; margin: 8px 0; min-height: 36px; }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.scale #calLogVal { color: var(--text); font-weight: 600; }
+input[type=range] { margin: 10px 0; height: 24px; }
+
+/* ---------- phone (Luke: S22 Ultra, ~412 px) ---------- */
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  header { padding: 8px 12px; gap: 8px; }
+  main { padding: 10px; }
+  nav { padding: 6px 10px 0; }
+  section.card { padding: 10px 12px; margin-bottom: 10px; }
+  .tiles { gap: 8px; margin-bottom: 10px; }
+  .tile { padding: 8px 10px; }
+  .tile .v { font-size: 19px; }
+  #tAcc, #tGyr { font-size: 15px; }
+  .tile .k { font-size: 11px; }
+  .tiles.calv .v { font-size: 18px; }
+  .seg.full button { font-size: 14px; }
+}
+
+.row.tight { margin: 6px 0 0; }
+details#adv { margin-top: 4px; }
+details#adv summary { color: var(--muted); font-size: 13px; padding: 6px 0; cursor: pointer; }
+details#adv .row { margin: 4px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin: 8px 0; }
+.grid2 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.grid2 input[type=number] { width: 100%; min-height: 40px; }
+.grid2 .seg.full button { font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FlexRC</h1>
+  <span id="devinfo">nie połączono</span>
+  <span class="spacer"></span>
+  <button id="btnStop" class="stop" disabled>STOP</button>
+  <button id="btnApp" class="primary hidden">Połącz (USB)</button>
+  <button id="btnBleRe" class="primary hidden" title="Połącz ponownie z tym samym odbiornikiem, bez okna wyboru">Połącz ponownie</button>
+  <button id="btnBle" title="Web Bluetooth: telefon albo komputer z Bluetooth, odbiornik rozgłasza się jako FlexRC-RX">Połącz przez Bluetooth</button>
+  <button id="btnConnectAll" title="Bez filtra USB: pokazuje wszystkie porty szeregowe">Połącz (wszystkie porty)</button>
+  <button id="btnConnect" class="primary">Połącz</button>
+</header>
+<nav>
+  <button data-tab="dash" class="active">Pulpit</button>
+  <button data-tab="log">Log</button>
+</nav>
+<main>
+  <div id="nosupport" class="hidden">
+    Ta przeglądarka nie obsługuje ani Web Serial, ani Web Bluetooth. Użyj Chrome lub Edge na komputerze albo Chrome na Androidzie (Bluetooth).
+  </div>
+
+  <div id="tab-dash">
+    <div class="tiles stat">
+      <div class="tile"><div class="k">Bateria</div><div class="v" id="tBat">–</div><div class="s">z dzielnika</div></div>
+      <div class="tile"><div class="k">Gaz</div><div class="v" id="tThr">–</div><div class="s" id="tMode">tryb –</div></div>
+      <div class="tile"><div class="k">nRF24</div><div class="v" id="tNrf">–</div><div class="s">SPI</div></div>
+      <div class="tile"><div class="k">I2C</div><div class="v" id="tI2cN">–</div><div class="s" id="tI2c">–</div></div>
+      <div class="tile wide"><div class="k" id="tLinkK">Łącze</div><div class="v" id="tAge">–</div><div class="s">ostatnie dane</div></div>
+    </div>
+
+    <section class="card">
+      <h2>Czujniki</h2>
+      <div class="btnrow">
+        <button id="btnGcal" disabled title="Połóż płytkę nieruchomo, pomiar trwa 1 s">Zeruj żyroskop</button>
+        <button id="btnAlt0" disabled>Zeruj wysokość</button>
+      </div>
+      <div class="note gap" id="gcalMsg">Zerowanie żyroskopu: płytka nieruchomo, pomiar 1 s.</div>
+      <div class="tiles sens">
+        <div class="tile"><div class="k">Akcelerometr [g]</div><div class="v sm" id="tAcc">–</div><div class="s" id="tAccS">X / Y / Z</div></div>
+        <div class="tile"><div class="k">Żyroskop [°/s]</div><div class="v sm" id="tGyr">–</div><div class="s" id="tGyrS">X / Y / Z</div></div>
+        <div class="tile"><div class="k">Temp. IMU</div><div class="v" id="tImuT">–</div><div class="s" id="tImuS">MPU</div></div>
+        <div class="tile"><div class="k">Wysokość wzgl.</div><div class="v" id="tAlt">–</div><div class="s">od startu / zerowania</div></div>
+        <div class="tile"><div class="k">Ciśnienie</div><div class="v" id="tHpa">–</div><div class="s">BMP</div></div>
+        <div class="tile"><div class="k">Temp. baro</div><div class="v" id="tBaroT">–</div><div class="s">BMP</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Serwa <span class="spacer"></span><button id="btnCenter" class="sm" disabled>Wszystko na środek</button></h2>
+      <div id="servos"><div class="note">Połącz się z odbiornikiem.</div></div>
+    </section>
+
+    <section class="card" id="calCard">
+      <h2>Kalibracja serw <span id="calDirty" class="badge hidden">niezapisane</span></h2>
+      <label class="chk"><input type="checkbox" id="calArm" disabled> Pozwól na kalibrację</label>
+      <div class="btnrow">
+        <button id="calReset" disabled>Przywróć domyślne</button>
+        <button id="calSave" class="primary" disabled>Zapisz</button>
+      </div>
+      <div class="seg full" id="calPick"></div>
+      <div class="calwarn">Uważaj na mechaniczny ogranicznik: serwo dociśnięte do oporu grzeje się i bierze duży prąd.
+        Najpierw bez popychacza/orczyka. Gdy serwo przestaje się ruszać albo brzęczy, cofnij suwak.</div>
+
+      <h3>1. Szukanie skrajnych położeń (surowy impuls)</h3>
+      <input type="range" id="calRaw" min="500" max="2500" step="5" value="1500" disabled>
+      <div class="btnrow steps">
+        <button class="sm" data-step="-10" disabled>−10</button>
+        <span class="num"><input type="number" id="calRawNum" min="500" max="2500" step="5" value="1500" disabled> µs</span>
+        <button class="sm" data-step="10" disabled>+10</button>
+      </div>
+      <div class="note">Ustaw bieżący impuls jako:</div>
+      <div class="btnrow">
+        <button id="calSetMin" disabled>MIN</button>
+        <button id="calSetCtr" disabled>ŚRODEK</button>
+        <button id="calSetMax" disabled>MAX</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="calRev" disabled> Odwróć kierunek</label>
+      <div class="tiles calv">
+        <div class="tile"><div class="k">MIN</div><div class="v" id="cMin">–</div><div class="s" id="cMinS">µs</div></div>
+        <div class="tile"><div class="k">ŚRODEK</div><div class="v" id="cCtr">–</div><div class="s">µs</div></div>
+        <div class="tile"><div class="k">MAX</div><div class="v" id="cMax">–</div><div class="s" id="cMaxS">µs</div></div>
+        <div class="tile"><div class="k">Zakres</div><div class="v" id="cRange">–</div><div class="s" id="cRangeS">–</div></div>
+      </div>
+      <div class="bad hidden" id="calErr" style="margin-top:8px"></div>
+
+      <h3>2. Test zakresu (przez kalibrację)</h3>
+      <input type="range" id="calLog" min="-100" max="100" step="1" value="0" disabled>
+      <div class="scale"><span>−100</span><span id="calLogVal">0 %</span><span>+100</span></div>
+      <div class="btnrow">
+        <button id="calSweep" disabled>Sweep</button>
+        <button id="calCenter" disabled>Środek</button>
+      </div>
+      <div class="note">Kąty są szacunkowe (~0,09°/µs, typowe serwo). Zakres sterowania to MIN–MAX; środek nie musi być w połowie.</div>
+    </section>
+
+    <section class="card">
+      <h2>Gaz</h2>
+      <div class="note">Tryb wyjścia:</div>
+      <div class="seg full"><button id="modeEsc" disabled>ESC (impuls)</button><button id="modeDc" disabled>DC (HR8833)</button></div>
+      <div class="row">
+        <label><input type="checkbox" id="thrArm" disabled> Pozwól na gaz</label>
+        <span class="note">Bez śmigła. Puszczenie suwaka nie zeruje gazu: użyj STOP albo przesuń na 0.</span>
+      </div>
+      <div class="row">
+        <input type="range" id="thrSlider" min="0" max="100" value="0" disabled style="flex:1">
+        <span id="thrVal" style="width:48px;text-align:right">0 %</span>
+      </div>
+      <div id="dcBox" class="hidden">
+        <h3>Sterownik DC (HR8833)</h3>
+        <div class="note" id="dcLive">wypełnienie – · – Hz</div>
+        <div class="note">Częstotliwość PWM:</div>
+        <div class="seg full" id="dcFreqPick">
+          <button data-f="500">0,5k</button><button data-f="1000">1k</button><button data-f="2000">2k</button><button data-f="5000">5k</button><button data-f="10000">10k</button><button data-f="20000">20k</button>
+        </div>
+        <div class="grid2">
+          <label>Inna [Hz]<input type="number" id="dcFreq" min="500" max="20000" step="100" value="20000"></label>
+          <label>Start silnika [%]<input type="number" id="dcMin" min="0" max="90" step="5" value="50"></label>
+          <label>Rampa 0→100 [ms]<input type="number" id="dcRamp" min="0" max="2000" step="100" value="0"></label>
+          <label>Krzywa<span class="seg full" style="margin:0"><button id="dcLin">liniowa</button><button id="dcExp">kwadrat.</button></span></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="dcIa2"> GP10 jako IA2 (wyłącza nRF24)</label>
+        <div id="dcIa2Box" class="hidden">
+          <div class="note" id="dcIa2Note">GP10 = IA2, nRF wyłączony</div>
+          <div class="grid2">
+            <label>Zanik<span class="seg full" style="margin:0"><button id="dcFast">szybki</button><button id="dcSlow">wolny</button></span></label>
+            <label>Kierunek<span class="seg full" style="margin:0"><button id="dcFwd">naprzód</button><button id="dcRev">wstecz</button></span></label>
+          </div>
+          <div class="btnrow"><button id="dcBrake" class="stop">Hamuj</button></div>
+        </div>
+      </div>
+      <div class="note" id="thrNote">Odbiornik sam zeruje gaz, gdy przez 10 s nie dostanie komendy; strona odświeża ją co 2 s, dopóki jest połączona.</div>
+    </section>
+  </div>
+
+  <div id="tab-log" class="hidden">
+    <div id="log"></div>
+    <div id="logCtl">
+      <div class="cmdline">
+        <input id="cmd" placeholder="komenda, np. help, i2c, bat" autocomplete="off">
+        <button id="btnSend" disabled>Wyślij</button>
+      </div>
+      <div class="row tight">
+        <label><input type="checkbox" id="showJson"> Pokaż linie JSON</label>
+        <span class="spacer"></span>
+        <button id="btnClear" class="sm" title="Czyści tylko widok, nic nie wysyła do ESP">Wyczyść log</button>
+      </div>
+      <details id="adv">
+        <summary>Zaawansowane</summary>
+        <div class="row">
+          <button id="btnBleOff" class="sm" disabled title="ESP przestaje się rozgłaszać do restartu (odłączenie zasilania). Przed lotem, żeby nie zakłócać nRF24.">Wyłącz BT w ESP do restartu</button>
+          <button id="btnBleAll" class="sm" title="Lista wszystkich urządzeń Bluetooth w pobliżu, bez filtra (gdy FlexRC-RX nie pojawia się na liście)">Bluetooth: pokaż wszystkie</button>
+          <button id="btnUsb" class="sm" title="WebUSB: na wielu telefonach Android sterownik systemu trzyma port i połączenie się nie uda">Połącz przez USB (Android)</button>
+          <button id="btnUsbReset" class="sm" disabled title="Tylko przy połączeniu przez USB (Android): zwykły reset ESP do programu, potem połącz ponownie">Reset ESP</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+
+<!-- Classic scripts in this order (no modules, so the page works from file://) -->
+<script>
+// FlexRC config page: Shared state and helpers. Loaded first; all files share the global scope (classic scripts, no modules: works from file://).
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let port = null, writer = null, reader = null, connected = false;
+let info = null, lastStatus = null, lastRxMs = 0;
+let thrTarget = 0, thrKeepalive = null;
+const pendingServo = {};
+let servoTimer = null;
+
+let lastBleDevice = null; // for "Połącz ponownie" without the chooser
+let cal = null, calSaved = true, calSel = 0;
+const US_TO_DEG = 0.09; // rough, typical servo
+
+// Android (or no Web Serial): the Bluetooth button is the main one
+const PREFER_BLE = /Android/i.test(navigator.userAgent) || !("serial" in navigator);
+</script>
+<script>
+// FlexRC config page: Log tab.
+"use strict";
+
+// ---------- log ----------
+function log(text, cls) {
+  const el = $("log");
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = text;
+  el.appendChild(line);
+  while (el.childNodes.length > 800) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+</script>
+<script>
+// FlexRC config page: USB CDC-ACM serial port over WebUSB.
+// Fallback for Chrome on Android, where Web Serial lists no USB devices.
+// Mimics the parts of SerialPort that serial.js uses: open(), readable, writable, close(), getInfo().
+// No external libraries.
+"use strict";
+
+const CDC_CLASS_COMM = 0x02;
+const CDC_CLASS_DATA = 0x0a;
+const CDC_SET_LINE_CODING = 0x20;
+const CDC_SET_CONTROL_LINE_STATE = 0x22;
+
+class UsbSerialPort {
+  constructor(device) {
+    this.device = device;
+    this.readable = null;
+    this.writable = null;
+    this.commIf = null;
+    this.dataIf = null;
+    this.epIn = null;
+    this.epOut = null;
+    this.packetIn = 64;
+    this.closing = false;
+    this.stats = { tx: 0, rx: 0, outs: 0, inStatus: "-", rawLogged: 0 };
+    this.statsTimer = null;
+  }
+
+  // all = true: no vendor filter
+  static async request(all) {
+    const device = await navigator.usb.requestDevice({ filters: all ? [] : [{ vendorId: 0x303a }] });
+    return new UsbSerialPort(device);
+  }
+
+  getInfo() {
+    return { usbVendorId: this.device.vendorId, usbProductId: this.device.productId };
+  }
+
+  describe() {
+    const h = (n) => "0x" + n.toString(16).padStart(4, "0");
+    return `${this.device.productName || "?"} (${this.device.manufacturerName || "?"}), VID ${h(this.device.vendorId)} PID ${h(this.device.productId)}, ` +
+      `interfejs komunikacyjny ${this.commIf === null ? "brak" : this.commIf}, danych ${this.dataIf}, EP IN ${this.epIn} OUT ${this.epOut}`;
+  }
+
+  findInterfaces() {
+    const cfg = this.device.configuration;
+    for (const itf of cfg.interfaces) {
+      for (const alt of itf.alternates) {
+        if (alt.interfaceClass === CDC_CLASS_COMM && this.commIf === null) this.commIf = itf.interfaceNumber;
+        if (alt.interfaceClass === CDC_CLASS_DATA && this.dataIf === null) {
+          const inEp = alt.endpoints.find((e) => e.direction === "in" && e.type === "bulk");
+          const outEp = alt.endpoints.find((e) => e.direction === "out" && e.type === "bulk");
+          if (inEp && outEp) {
+            this.dataIf = itf.interfaceNumber;
+            this.epIn = inEp.endpointNumber;
+            this.epOut = outEp.endpointNumber;
+            this.packetIn = inEp.packetSize || 64;
+          }
+        }
+      }
+    }
+    if (this.dataIf === null) throw new Error("urządzenie nie ma interfejsu CDC Data z endpointami bulk");
+  }
+
+  async control(request, value, data) {
+    if (this.commIf === null) return;
+    const setup = { requestType: "class", recipient: "interface", request, value, index: this.commIf };
+    const r = await this.device.controlTransferOut(setup, data);
+    if (r.status !== "ok") throw new Error("control transfer 0x" + request.toString(16) + ": " + r.status);
+  }
+
+  // Everything the browser reports about the device, before any claim (phone diagnostics).
+  logDescriptors() {
+    const d = this.device;
+    const h = (n) => "0x" + n.toString(16).padStart(2, "0");
+    log(`USB: ${d.productName || "?"} (${d.manufacturerName || "?"}), VID ${h(d.vendorId)} PID ${h(d.productId)}, ` +
+      `konfiguracja ${d.configuration ? d.configuration.configurationValue : "brak"} z ${d.configurations.length}`);
+    if (!d.configuration) return;
+    for (const itf of d.configuration.interfaces) {
+      const alts = itf.alternates.map((a) =>
+        `alt ${a.alternateSetting} klasa ${h(a.interfaceClass)}/${h(a.interfaceSubclass)}/${h(a.interfaceProtocol)} EP [` +
+        a.endpoints.map((e) => `${e.endpointNumber} ${e.direction} ${e.type}`).join(", ") + "]").join("; ");
+      log(`  interfejs ${itf.interfaceNumber}${itf.claimed ? " (zajęty)" : ""}: ${alts}`);
+    }
+  }
+
+  async claim(n, what) {
+    try {
+      await this.device.claimInterface(n);
+      log(`  claim interfejsu ${n} (${what}): OK`);
+      return true;
+    } catch (e) {
+      log(`! claim interfejsu ${n} (${what}): ${e.name} – ${e.message}`, "bad");
+      return false;
+    }
+  }
+
+  async claimAll() {
+    let ok = await this.claim(this.dataIf, "CDC Data");
+    if (this.commIf !== null && this.commIf !== this.dataIf) await this.claim(this.commIf, "CDC komunikacja");
+    return ok;
+  }
+
+  async open({ baudRate = 115200 } = {}) {
+    const d = this.device;
+    await d.open();
+    if (d.configuration === null) await d.selectConfiguration(1);
+    this.logDescriptors();
+    this.findInterfaces();
+    if (!(await this.claimAll())) {
+      log("  reset urządzenia USB i ponowna próba…");
+      try {
+        await d.reset();
+        if (d.configuration === null) await d.selectConfiguration(1);
+      } catch (e) { log("! reset USB: " + e.name + " – " + e.message, "bad"); }
+      if (!(await this.claimAll())) {
+        try { await d.close(); } catch (e) {}
+        throw new Error("nie można przejąć interfejsu CDC Data " + this.dataIf +
+          " (inna aplikacja albo sterownik Androida trzyma port; zamknij Serial USB Terminal, odłącz i podłącz ESP)");
+      }
+    }
+
+    // 115200 8N1. Then DTR=1, RTS=0 once: on the ESP32-C3 USB Serial/JTAG a reset
+    // needs RTS, so this only tells the chip a terminal is open. Never toggle RTS here.
+    const lc = new ArrayBuffer(7);
+    const v = new DataView(lc);
+    v.setUint32(0, baudRate, true);
+    v.setUint8(4, 0); // 1 stop bit
+    v.setUint8(5, 0); // no parity
+    v.setUint8(6, 8); // 8 data bits
+    try {
+      await this.control(CDC_SET_LINE_CODING, 0, lc);
+      await this.control(CDC_SET_CONTROL_LINE_STATE, 0x01, undefined); // bit0 DTR=1, bit1 RTS=0
+    } catch (e) {
+      log("! ustawienie linii USB: " + e.message + " (próbuję dalej)", "bad");
+    }
+
+    log(`  odczyt: transferIn(EP ${this.epIn}, ${this.packetIn}), zapis: transferOut(EP ${this.epOut})`);
+    const self = this;
+    // Every 2 s until the first byte arrives, then once: shows whether anything flows at all.
+    this.statsTimer = setInterval(() => {
+      const st = self.stats;
+      log(`USB: wysłano ${st.tx} B, odebrano ${st.rx} B, ostatni transferIn: ${st.inStatus}`);
+      if (st.rx > 0) { clearInterval(self.statsTimer); self.statsTimer = null; }
+      else if (st.tx > 0) log("  brak danych z ESP: jeśli trwa, kliknij „Reset ESP” w zakładce Log albo odłącz i podłącz kabel", "bad");
+    }, 2000);
+    this.readable = new ReadableStream({
+      async pull(ctrl) {
+        for (;;) {
+          if (self.closing) { ctrl.close(); self.readable = null; return; }
+          let r;
+          try {
+            r = await self.device.transferIn(self.epIn, self.packetIn);
+            self.stats.inStatus = r.status + (r.data ? " " + r.data.byteLength + " B" : "");
+          } catch (e) {
+            self.stats.inStatus = "błąd: " + e.message;
+            if (!self.closing) log("! transferIn: " + e.name + " – " + e.message, "bad");
+            self.readable = null;
+            ctrl.error(e);
+            return;
+          }
+          if (r.status === "stall") { await self.device.clearHalt("in", self.epIn); continue; }
+          if (r.data && r.data.byteLength) {
+            self.stats.rx += r.data.byteLength;
+            if (self.stats.rawLogged < 3) {
+              self.stats.rawLogged++;
+              const txt = new TextDecoder().decode(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+              log("USB surowe: " + JSON.stringify(txt.slice(0, 200)));
+            }
+            ctrl.enqueue(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+            return;
+          }
+        }
+      },
+      cancel() { self.closing = true; }
+    });
+    this.writable = new WritableStream({
+      async write(chunk) {
+        const r = await self.device.transferOut(self.epOut, chunk);
+        self.stats.tx += r.bytesWritten || 0;
+        if (self.stats.outs++ < 3) log(`USB transferOut: ${r.status}, ${r.bytesWritten} B`);
+        if (r.status !== "ok") throw new Error("transferOut: " + r.status);
+      }
+    });
+  }
+
+  // Normal reset into the application (like esptool hard reset): DTR=0 RTS=1, 100 ms, DTR=0 RTS=0.
+  // The C3 re-enumerates afterwards, so the page loses the connection and you connect again.
+  async hardReset() {
+    await this.control(CDC_SET_CONTROL_LINE_STATE, 0x02, undefined); // RTS=1, DTR=0
+    await new Promise((r) => setTimeout(r, 100));
+    await this.control(CDC_SET_CONTROL_LINE_STATE, 0x00, undefined); // RTS=0, DTR=0
+  }
+
+  async close() {
+    this.closing = true;
+    if (this.statsTimer) { clearInterval(this.statsTimer); this.statsTimer = null; }
+    try { if (this.commIf !== null) await this.control(CDC_SET_CONTROL_LINE_STATE, 0x00, undefined); } catch (e) {}
+    for (const n of [this.dataIf, this.commIf]) {
+      if (n === null) continue;
+      try { await this.device.releaseInterface(n); } catch (e) {}
+    }
+    try { await this.device.close(); } catch (e) {}
+    this.readable = this.writable = null;
+  }
+}
+</script>
+<script>
+// FlexRC config page: serial port over Bluetooth LE (Nordic UART Service), Web Bluetooth.
+// Main way to connect from a phone: no cable, no Android USB drivers in the way.
+// Mimics the parts of SerialPort that serial.js uses: open(), readable, writable, close(), getInfo().
+"use strict";
+
+const NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // we write commands here
+const NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // ESP notifies console output here
+const BLE_CHUNK = 20; // safe without knowing the negotiated MTU
+
+class BleSerialPort {
+  constructor(device) {
+    this.device = device;
+    this.readable = null;
+    this.writable = null;
+    this.rx = null;
+    this.tx = null;
+    this.onNotify = null;
+    this.onGone = null;
+  }
+
+  // all = true: every Bluetooth device nearby (diagnostics, when the filtered list is empty)
+  static async request(all) {
+    const device = await navigator.bluetooth.requestDevice(all
+      ? { acceptAllDevices: true, optionalServices: [NUS_SERVICE] }
+      : { filters: [{ namePrefix: "FlexRC" }, { services: [NUS_SERVICE] }], optionalServices: [NUS_SERVICE] });
+    return new BleSerialPort(device);
+  }
+
+  getInfo() { return { ble: this.device.name || this.device.id }; }
+
+  describe() { return `${this.device.name || "?"} (Bluetooth, Nordic UART)`; }
+
+  async open() {
+    const server = await this.device.gatt.connect();
+    const svc = await server.getPrimaryService(NUS_SERVICE);
+    this.rx = await svc.getCharacteristic(NUS_RX);
+    this.tx = await svc.getCharacteristic(NUS_TX);
+
+    const self = this;
+    this.readable = new ReadableStream({
+      start(ctrl) {
+        self.onNotify = (ev) => {
+          const v = ev.target.value;
+          ctrl.enqueue(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+        };
+        self.onGone = () => {
+          self.readable = null;
+          try { ctrl.error(new Error("Bluetooth rozłączony")); } catch (e) {}
+        };
+        self.tx.addEventListener("characteristicvaluechanged", self.onNotify);
+        self.device.addEventListener("gattserverdisconnected", self.onGone);
+      },
+      cancel() { self.cleanup(); }
+    });
+    await this.tx.startNotifications();
+
+    const noResp = typeof this.rx.writeValueWithoutResponse === "function";
+    this.writable = new WritableStream({
+      async write(chunk) {
+        for (let i = 0; i < chunk.length; i += BLE_CHUNK) {
+          const part = chunk.slice(i, i + BLE_CHUNK);
+          if (noResp) await self.rx.writeValueWithoutResponse(part);
+          else await self.rx.writeValue(part);
+        }
+      }
+    });
+  }
+
+  cleanup() {
+    if (this.tx && this.onNotify) this.tx.removeEventListener("characteristicvaluechanged", this.onNotify);
+    if (this.onGone) this.device.removeEventListener("gattserverdisconnected", this.onGone);
+    this.onNotify = this.onGone = null;
+  }
+
+  async close() {
+    this.cleanup();
+    try { if (this.tx) await this.tx.stopNotifications(); } catch (e) {}
+    try { if (this.device.gatt.connected) this.device.gatt.disconnect(); } catch (e) {}
+    this.readable = this.writable = null;
+  }
+}
+</script>
+<script>
+// FlexRC config page: serial port inside the FlexRC Android app (tools/flexrc_app).
+// The app shows this page in a WebView and talks to the ESP over USB natively
+// (usb_serial plugin, which detaches Android's own CDC driver; Chrome cannot).
+// Bridge: page -> app: FlexApp.postMessage(JSON {op: "open"|"write"|"close", b64})
+//         app -> page: window.flexAppEvent({ev: "open"|"data"|"close"|"error", ...})
+// Mimics the parts of SerialPort that serial.js uses: open(), readable, writable, close(), getInfo().
+"use strict";
+
+const IN_APP = typeof window.FlexApp !== "undefined";
+
+const appBridge = { pending: null, port: null };
+
+window.flexAppEvent = (e) => {
+  const p = appBridge.port;
+  if (e.ev === "open" && appBridge.pending) {
+    const { resolve, reject } = appBridge.pending;
+    appBridge.pending = null;
+    if (e.ok) { if (p) p.name = e.name || "USB"; resolve(); }
+    else reject(new Error(e.msg || "nie udało się otworzyć USB"));
+  } else if (e.ev === "data" && p && p.ctrl) {
+    const bin = atob(e.b64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    p.ctrl.enqueue(u);
+  } else if (e.ev === "close" && p && p.ctrl) {
+    try { p.ctrl.error(new Error(e.msg || "USB odłączone")); } catch (x) {}
+    p.ctrl = null;
+  } else if (e.ev === "log") {
+    log("aplikacja: " + e.msg);
+  }
+};
+
+function b64(u8) {
+  let s = "";
+  for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+  return btoa(s);
+}
+
+class AppSerialPort {
+  constructor() { this.ctrl = null; this.readable = null; this.writable = null; this.name = "USB"; }
+
+  static async request() { return new AppSerialPort(); }
+
+  getInfo() { return { app: this.name }; }
+
+  describe() { return this.name + " (USB w aplikacji)"; }
+
+  async open({ baudRate = 115200 } = {}) {
+    appBridge.port = this;
+    await new Promise((resolve, reject) => {
+      appBridge.pending = { resolve, reject };
+      FlexApp.postMessage(JSON.stringify({ op: "open", baud: baudRate }));
+    });
+    const self = this;
+    this.readable = new ReadableStream({
+      start(ctrl) { self.ctrl = ctrl; },
+      cancel() { self.ctrl = null; }
+    });
+    this.writable = new WritableStream({
+      write(chunk) { FlexApp.postMessage(JSON.stringify({ op: "write", b64: b64(chunk) })); }
+    });
+  }
+
+  async close() {
+    try { FlexApp.postMessage(JSON.stringify({ op: "close" })); } catch (e) {}
+    if (this.ctrl) { try { this.ctrl.close(); } catch (e) {} }
+    this.ctrl = null;
+    this.readable = this.writable = null;
+    if (appBridge.port === this) appBridge.port = null;
+  }
+}
+</script>
+<script>
+// FlexRC config page: Web Serial: connect, disconnect, read lines, send.
+"use strict";
+
+// ---------- serial ----------
+async function send(cmd) {
+  if (!writer) return;
+  try { await writer.write(new TextEncoder().encode(cmd + "\n")); }
+  catch (e) { log("! błąd zapisu: " + e.message, "bad"); }
+  if (!/^(json|stream|t |s |p )/.test(cmd)) log("→ " + cmd, "tx");
+}
+
+// all = true: no USB filter, lists every serial port the browser can see (phone diagnostics)
+async function connect(all) {
+  try {
+    port = await navigator.serial.requestPort(all ? {} : { filters: [{ usbVendorId: 0x303a }] });
+  } catch (e) {
+    log("! wybór portu: " + e.name + (e.message ? " – " + e.message : ""), "bad");
+    await logSerialDiag();
+    return;
+  }
+  log("port: " + JSON.stringify(port.getInfo ? port.getInfo() : {}));
+  await startSession();
+}
+
+// WebUSB path (Chrome on Android): same session, port = UsbSerialPort (usb-serial.js)
+async function connectUsb(all) {
+  try {
+    port = await UsbSerialPort.request(all);
+  } catch (e) {
+    log("! wybór urządzenia USB: " + e.name + (e.message ? " – " + e.message : ""), "bad");
+    port = null;
+    return;
+  }
+  await startSession();
+  if (connected) log("USB: " + port.describe());
+}
+
+// Bluetooth LE path: same session, port = BleSerialPort (ble-serial.js)
+async function connectBle(all) {
+  try {
+    port = await BleSerialPort.request(all);
+  } catch (e) {
+    log("! wybór urządzenia Bluetooth: " + e.name + (e.message ? " – " + e.message : ""), "bad");
+    if (e.name === "NotFoundError") log("  sprawdź: Bluetooth i lokalizacja włączone w telefonie, Chrome ma zgodę na „Urządzenia w pobliżu” i lokalizację (Ustawienia Androida → Aplikacje → Chrome → Uprawnienia), odbiornik zasilony; spróbuj też „Bluetooth: pokaż wszystkie” w zakładce Log");
+    port = null;
+    return;
+  }
+  log("Bluetooth: łączę z " + port.describe() + "…");
+  await startSession();
+  if (connected) lastBleDevice = port.device;
+}
+
+// Inside the Android app: native USB through the app bridge (app-serial.js)
+async function connectApp() {
+  port = await AppSerialPort.request();
+  log("USB w aplikacji: łączę…");
+  await startSession();
+  if (connected) log("USB: " + port.describe());
+}
+
+async function connectBleAgain() {
+  if (!lastBleDevice) return connectBle(false);
+  port = new BleSerialPort(lastBleDevice);
+  log("Bluetooth: łączę ponownie z " + port.describe() + "…");
+  await startSession();
+  if (!connected) log("  nie wyszło: odczekaj kilka sekund albo użyj „Połącz przez Bluetooth”", "bad");
+}
+
+async function startSession() {
+  try { await port.open({ baudRate: 115200 }); }
+  catch (e) {
+    log("! nie mogę otworzyć portu: " + e.message, "bad");
+    try { await port.close(); } catch (e2) {}
+    port = null;
+    return;
+  }
+  writer = port.writable.getWriter();
+  connected = true;
+  setUi();
+  readLoop();
+  await send("stream off");
+  await send("info");
+  await send("i2c");
+  await send("nrf");
+  await send("stream on");
+}
+
+async function disconnect() {
+  connected = false;
+  stopThrottleKeepalive();
+  try { await send("c"); await send("stream off"); } catch (e) {}
+  // Bluetooth: the ESP ends the link itself and goes back to advertising at once
+  if (typeof BleSerialPort !== "undefined" && port instanceof BleSerialPort) {
+    try { await send("ble drop"); await new Promise((r) => setTimeout(r, 300)); } catch (e) {}
+  }
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = writer = reader = null; info = null;
+  setUi();
+}
+
+async function readLoop() {
+  const decoder = new TextDecoder();
+  let buf = "";
+  while (port && port.readable && connected) {
+    reader = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).replace(/\r$/, "");
+          buf = buf.slice(i + 1);
+          handleLine(line);
+        }
+      }
+    } catch (e) {
+      log("! połączenie przerwane: " + e.message, "bad");
+      break;
+    } finally {
+      try { reader.releaseLock(); } catch (e) {}
+    }
+  }
+  if (connected) { connected = false; setUi(); }
+}
+
+// Browser version and ports already granted to this page, for troubleshooting.
+async function logSerialDiag() {
+  log("przeglądarka: " + navigator.userAgent);
+  log("WebUSB: " + ("usb" in navigator ? "jest" : "brak") + ", Web Bluetooth: " + ("bluetooth" in navigator ? "jest" : "brak"));
+  if (!("serial" in navigator)) { log("Web Serial: brak", "bad"); return; }
+  try {
+    const ports = await navigator.serial.getPorts();
+    log("porty z dostępem: " + (ports.length ? ports.map((p) => JSON.stringify(p.getInfo ? p.getInfo() : {})).join(", ") : "brak"));
+  } catch (e) { log("! getPorts: " + e.message, "bad"); }
+}
+</script>
+<script>
+// FlexRC config page: Incoming lines: JSON (t=info/st/cal/gcal) and text for the log.
+"use strict";
+
+function handleLine(line) {
+  if (line.startsWith("{")) {
+    let msg;
+    try { msg = JSON.parse(line); }
+    catch (e) { if ($("showJson").checked) log("! uszkodzona linia JSON: " + line, "bad"); return; }
+    lastRxMs = Date.now();
+    if ($("showJson").checked) log(line, "js");
+    if (msg.t === "info") { info = msg; calApply(msg.cal, msg.saved); buildServos(); buildCal(); setUi(); }
+    else if (msg.t === "st") { lastStatus = msg; render(); }
+    else if (msg.t === "cal") { calApply(msg.cal, msg.saved); updateServoRanges(); renderCal(); }
+    else if (msg.t === "gcal") { gcalResult(msg); }
+    return;
+  }
+  if (line.includes('{"t":"')) { if ($("showJson").checked) log(line, "js"); return; } // JSON glued to text (lost bytes)
+  if (line.startsWith("> json") || line.startsWith("> t ") || line.startsWith("> stream") ||
+      line.startsWith("> s ") || line.startsWith("> p ") ||
+      /^  (gaz \d+ % \(|serwo \d \([^,]*\): (-?\d+ % -> )?\d+ us$)/.test(line)) return; // page traffic, keep the log readable
+  log(line);
+}
+</script>
+<script>
+// FlexRC config page: Button states, status tiles, link age.
+"use strict";
+
+// ---------- UI ----------
+function setUi() {
+  $("btnConnect").textContent = connected ? "Rozłącz" : "Połącz";
+  $("btnConnect").className = connected || PREFER_BLE ? "" : "primary";
+  $("btnConnectAll").classList.toggle("hidden", connected);
+  $("btnBle").className = (PREFER_BLE && !lastBleDevice ? "primary" : "") + (connected ? " hidden" : "");
+  $("btnBleRe").classList.toggle("hidden", connected || !lastBleDevice);
+  $("btnBleOff").disabled = !connected;
+  $("btnBle").disabled = !("bluetooth" in navigator);
+  $("btnBleAll").disabled = connected || !("bluetooth" in navigator);
+  $("btnUsb").disabled = connected || !("usb" in navigator);
+  if (IN_APP) { // the app WebView has no Web Serial / Web Bluetooth: only the native USB button
+    $("btnApp").classList.toggle("hidden", connected);
+    ["btnBle", "btnConnectAll"].forEach((id) => $(id).classList.add("hidden"));
+    $("btnConnect").classList.toggle("hidden", !connected);
+  }
+  ["btnStop", "btnCenter", "btnAlt0", "btnGcal", "modeEsc", "modeDc", "thrArm", "btnSend"].forEach((id) => $(id).disabled = !connected);
+  $("thrSlider").disabled = !connected || !$("thrArm").checked;
+  $("tLinkK").textContent = !connected ? "Łącze" : (typeof BleSerialPort !== "undefined" && port instanceof BleSerialPort) ? "Łącze BT" : "Łącze USB";
+  $("btnUsbReset").disabled = !(connected && port instanceof UsbSerialPort);
+  if (!connected) $("calArm").checked = false; // calibration always starts locked
+  $("calArm").disabled = !connected || !cal;
+  const calOk = connected && !!cal && $("calArm").checked;
+  ["calReset", "calSave", "calRaw", "calRawNum", "calSetMin", "calSetCtr", "calSetMax", "calRev", "calLog", "calSweep", "calCenter"]
+    .forEach((id) => $(id).disabled = !calOk);
+  document.querySelectorAll("#calCard button.sm").forEach((b) => b.disabled = !calOk);
+  if (connected && info && !cal) { $("calPick").innerHTML = connected && info ? '<span class="note">Firmware bez kalibracji (potrzebne fw 0.4+).</span>' : ""; }
+  $("devinfo").textContent = connected
+    ? (info ? `${info.dev} ${info.fw} · ${info.board}` : "połączono, czekam na info…")
+    : "nie połączono";
+  if (!connected) { lastStatus = null; render(); }
+}
+
+function render() {
+  const st = lastStatus;
+  if (!st) {
+    ["tBat", "tThr", "tNrf", "tI2cN", "tAge", ...SENSOR_TILES].forEach((id) => { $(id).textContent = "–"; $(id).className = "v"; });
+    $("tMode").textContent = "tryb –"; $("tI2c").textContent = "MPU · BMP";
+    return;
+  }
+  if ("imu" in st || "baro" in st) renderSensors(st);
+  $("tBat").textContent = (st.bat / 1000).toFixed(2) + " V";
+  $("tThr").textContent = st.thr + " %";
+  $("tThr").className = "v" + (st.thr > 0 ? " warn" : "");
+  $("tMode").textContent = "tryb " + st.mode.toUpperCase();
+  $("tNrf").textContent = st.nrf ? "OK" : "brak";
+  $("tNrf").className = "v " + (st.nrf ? "ok" : "bad");
+  // I2C like the nRF24 tile: OK when both the IMU and the barometer answer
+  const hasImu = st.i2c.some((d) => /^MPU/.test(d.n)), hasBaro = st.i2c.some((d) => /^BM/.test(d.n));
+  const nI2c = (hasImu ? 1 : 0) + (hasBaro ? 1 : 0);
+  $("tI2cN").textContent = nI2c === 2 ? "OK" : nI2c === 1 ? "1/2" : "brak";
+  $("tI2cN").className = "v " + (nI2c === 2 ? "ok" : nI2c === 1 ? "warn" : "bad");
+  $("tI2c").textContent = st.i2c.length ? st.i2c.map((d) => d.n).join(" · ") : "MPU · BMP";
+  renderDc(st);
+  if (st.thr === 0 && thrTarget > 0 && document.activeElement !== $("thrSlider")) {
+    // receiver zeroed the throttle itself (timeout or STOP)
+    thrTarget = 0; $("thrSlider").value = 0; $("thrVal").textContent = "0 %"; stopThrottleKeepalive();
+  }
+  $("modeEsc").classList.toggle("on", st.mode === "esc");
+  $("modeDc").classList.toggle("on", st.mode === "dc");
+  if (info) st.servo.forEach((us, i) => {
+    const el = $("svus" + i); if (el) el.textContent = us + " µs";
+    const sl = $("sv" + i); if (sl && document.activeElement !== sl && !(i in pendingServo)) sl.value = us;
+    const sw = $("sw" + i); if (sw) sw.checked = !!st.sweep[i];
+  });
+}
+
+setInterval(() => {
+  if (!connected || !lastRxMs) return;
+  const age = (Date.now() - lastRxMs) / 1000;
+  $("tAge").textContent = age < 1 ? "na żywo" : age.toFixed(1) + " s";
+  $("tAge").className = "v " + (age < 1 ? "ok" : age < 3 ? "warn" : "bad");
+}, 250);
+</script>
+<script>
+// FlexRC config page: Servo rows and servo calibration card.
+"use strict";
+
+// Display names with Polish letters (firmware sends ASCII)
+const SERVO_PL = { "lotka L": "Lotka L", "lotka P": "Lotka P", "wysokosc": "Wysokość", "kierunek": "Kierunek" };
+function servoLabel(n) { return SERVO_PL[n] || n; }
+
+function buildServos() {
+  const box = $("servos");
+  box.innerHTML = "";
+  if (!info) return;
+  info.servos.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "servo";
+    row.innerHTML = `
+      <div class="name">${servoLabel(s.n)}<span class="pin">GP${s.pin} · s ${i}</span></div>
+      <div class="us" id="svus${i}">– µs</div>
+      <label class="sw"><input type="checkbox" id="sw${i}"> sweep</label>
+      <input type="range" min="${calOf(i).min}" max="${calOf(i).max}" step="5" value="${calOf(i).ctr}" id="sv${i}">`;
+    box.appendChild(row);
+    $("sv" + i).oninput = (e) => queueServo(i, e.target.value);
+    $("sw" + i).onchange = (e) => e.target.checked ? send("sweep " + i) : send(`s ${i} ${$("sv" + i).value}`);
+  });
+}
+
+// ---------- servo calibration ----------
+
+function calOf(i) { return (cal && cal[i]) || { min: 1000, ctr: 1500, max: 2000, rev: 0 }; }
+function calApply(c, saved) { if (Array.isArray(c)) { cal = c; calSaved = saved !== false; } else { cal = null; } }
+
+function updateServoRanges() {
+  if (!info) return;
+  info.servos.forEach((_, i) => {
+    const sl = $("sv" + i); if (!sl) return;
+    sl.min = calOf(i).min; sl.max = calOf(i).max;
+  });
+}
+
+function buildCal() {
+  const box = $("calPick");
+  box.innerHTML = "";
+  if (!info || !cal) return;
+  info.servos.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.textContent = servoLabel(s.n);
+    b.title = `serwo ${i}, GP${s.pin}`;
+    b.onclick = () => { calSel = i; calLoadRaw(); renderCal(); };
+    box.appendChild(b);
+  });
+  if (info.hardMin) { $("calRaw").min = $("calRawNum").min = info.hardMin; }
+  if (info.hardMax) { $("calRaw").max = $("calRawNum").max = info.hardMax; }
+  calLoadRaw();
+  renderCal();
+}
+
+function calLoadRaw() {
+  // start the raw slider where the servo is now (or at its centre)
+  const us = lastStatus ? lastStatus.servo[calSel] : calOf(calSel).ctr;
+  $("calRaw").value = $("calRawNum").value = us;
+  $("calLog").value = 0; $("calLogVal").textContent = "0 %";
+}
+
+function deg(us) { return "~" + Math.round(us * US_TO_DEG) + "°"; }
+
+function renderCal() {
+  if (!cal) return;
+  $("calPick").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === calSel));
+  const c = calOf(calSel);
+  $("cMin").textContent = c.min; $("cCtr").textContent = c.ctr; $("cMax").textContent = c.max;
+  $("cMinS").textContent = `µs · ${deg(c.ctr - c.min)} od środka`;
+  $("cMaxS").textContent = `µs · ${deg(c.max - c.ctr)} od środka`;
+  $("cRange").textContent = (c.max - c.min) + " µs";
+  $("cRangeS").textContent = deg(c.max - c.min) + " całość";
+  $("calRev").checked = !!c.rev;
+  $("calDirty").classList.toggle("hidden", calSaved);
+}
+
+function calErr(text) {
+  $("calErr").textContent = text || "";
+  $("calErr").classList.toggle("hidden", !text);
+}
+
+function calSend(c) {
+  const hmin = info.hardMin || 500, hmax = info.hardMax || 2500;
+  if (!(hmin <= c.min && c.min < c.ctr && c.ctr < c.max && c.max <= hmax)) {
+    calErr(`Nieprawidłowo: musi być ${hmin} ≤ MIN (${c.min}) < ŚRODEK (${c.ctr}) < MAX (${c.max}) ≤ ${hmax}. Nic nie wysłano.`);
+    return;
+  }
+  calErr("");
+  send(`cal ${calSel} ${c.min} ${c.ctr} ${c.max} ${c.rev ? 1 : 0}`);
+}
+
+let rawTimer = null, rawPending = null;
+function calRawSet(us) {
+  us = Math.max(+$("calRaw").min, Math.min(+$("calRaw").max, Math.round(us / 5) * 5));
+  $("calRaw").value = $("calRawNum").value = us;
+  rawPending = us;
+  if (rawTimer) return;
+  rawTimer = setTimeout(() => { rawTimer = null; if (rawPending !== null) { send(`s ${calSel} ${rawPending}`); rawPending = null; } }, 50);
+}
+$("calRaw").oninput = (e) => calRawSet(+e.target.value);
+$("calRawNum").onchange = (e) => calRawSet(+e.target.value);
+document.querySelectorAll("#calCard button.sm").forEach((b) => b.onclick = () => calRawSet(+$("calRaw").value + +b.dataset.step));
+$("calSetMin").onclick = () => calSend({ ...calOf(calSel), min: +$("calRaw").value });
+$("calSetCtr").onclick = () => calSend({ ...calOf(calSel), ctr: +$("calRaw").value });
+$("calSetMax").onclick = () => calSend({ ...calOf(calSel), max: +$("calRaw").value });
+$("calRev").onchange = (e) => calSend({ ...calOf(calSel), rev: e.target.checked ? 1 : 0 });
+$("calSave").onclick = () => send("calsave");
+$("calReset").onclick = () => {
+  if (confirm("Przywrócić domyślną kalibrację (1000 / 1500 / 2000 µs, bez odwrócenia) dla wszystkich serw? Zmiana trafi do pamięci dopiero po „Zapisz”.")) send("calreset");
+};
+
+let logTimer = null, logPending = null;
+$("calLog").oninput = (e) => {
+  const v = +e.target.value;
+  $("calLogVal").textContent = v + " %";
+  logPending = v;
+  if (logTimer) return;
+  logTimer = setTimeout(() => { logTimer = null; if (logPending !== null) { send(`p ${calSel} ${logPending}`); logPending = null; } }, 50);
+};
+$("calSweep").onclick = () => send("sweep " + calSel);
+$("calCenter").onclick = () => { $("calLog").value = 0; $("calLogVal").textContent = "0 %"; send(`p ${calSel} 0`); };
+
+function queueServo(i, us) {
+  pendingServo[i] = us;
+  $("sw" + i).checked = false;
+  if (servoTimer) return;
+  servoTimer = setTimeout(async () => {
+    servoTimer = null;
+    for (const k of Object.keys(pendingServo)) { await send(`s ${k} ${pendingServo[k]}`); delete pendingServo[k]; }
+  }, 50);
+}
+</script>
+<script>
+// FlexRC config page: Sensors card: IMU, baro, altitude and gyro zeroing.
+"use strict";
+
+const SENSOR_TILES = ["tAcc", "tGyr", "tImuT", "tAlt", "tHpa", "tBaroT"];
+function fmt3(v, d) { return v.map((x) => x.toFixed(d)).join(" / "); }
+function renderSensors(st) {
+  const imu = st && st.imu, baro = st && st.baro;
+  $("tAcc").textContent = imu ? fmt3([imu.ax, imu.ay, imu.az], 2) : "brak";
+  $("tGyr").textContent = imu ? fmt3([imu.gx, imu.gy, imu.gz], 1) : "brak";
+  $("tGyrS").textContent = st && st.gyroBias ? "X / Y / Z · bias " + fmt3(st.gyroBias, 2) : "X / Y / Z";
+  $("tImuT").textContent = imu ? imu.temp.toFixed(1) + " °C" : "brak";
+  if (imu) {
+    // tilt from gravity, valid only when the sensor is not accelerating
+    const roll = Math.atan2(imu.ay, imu.az) * 180 / Math.PI;
+    const pitch = Math.atan2(-imu.ax, Math.hypot(imu.ay, imu.az)) * 180 / Math.PI;
+    $("tAccS").textContent = `|a| ${Math.hypot(imu.ax, imu.ay, imu.az).toFixed(2)} g · przechył ${roll.toFixed(0)}° · pochylenie ${pitch.toFixed(0)}°`;
+  } else $("tAccS").textContent = "X / Y / Z";
+  $("tAlt").textContent = baro ? baro.alt.toFixed(2) + " m" : "brak";
+  $("tHpa").textContent = baro ? baro.hpa.toFixed(1) + " hPa" : "brak";
+  $("tBaroT").textContent = baro ? baro.temp.toFixed(1) + " °C" : "brak";
+  ["tAcc", "tGyr", "tImuT"].forEach((id) => $(id).className = "v" + (imu ? "" : " bad"));
+  ["tAlt", "tHpa", "tBaroT"].forEach((id) => $(id).className = "v" + (baro ? "" : " bad"));
+  if (st && st.i2c) {
+    const mpu = st.i2c.find((d) => /^MPU/.test(d.n));
+    $("tImuS").textContent = mpu ? mpu.n : "MPU";
+  }
+}
+
+$("btnAlt0").onclick = () => send("alt0");
+$("btnGcal").onclick = () => { $("gcalMsg").textContent = "Mierzę… nie ruszaj płytki."; $("gcalMsg").className = "note"; send("gcal"); };
+function gcalResult(m) {
+  $("gcalMsg").textContent = (m.ok ? "✓ " : "✗ ") + m.msg + (m.ok ? ` · bias ${fmt3(m.bias, 2)} °/s` : "");
+  $("gcalMsg").className = m.ok ? "ok" : "bad";
+}
+</script>
+<script>
+// FlexRC config page: Throttle: ESC/DC mode, keepalive, STOP.
+"use strict";
+
+// ---------- throttle ----------
+function stopThrottleKeepalive() { if (thrKeepalive) { clearInterval(thrKeepalive); thrKeepalive = null; } }
+function thrStop() {
+  thrTarget = 0; $("thrSlider").value = 0; $("thrVal").textContent = "0 %";
+  stopThrottleKeepalive();
+  send("t 0");
+}
+$("thrArm").onchange = () => { if (!$("thrArm").checked) thrStop(); setUi(); if (lastStatus) renderDc(lastStatus); };
+$("thrSlider").oninput = (e) => {
+  thrTarget = +e.target.value;
+  $("thrVal").textContent = thrTarget + " %";
+  send("t " + thrTarget);
+  stopThrottleKeepalive();
+  if (thrTarget > 0) thrKeepalive = setInterval(() => connected && send("t " + thrTarget), 2000);
+};
+async function setMode(m) {
+  if (lastStatus && lastStatus.mode === m) return;
+  if (!confirm(`Przełączyć wyjście gazu na ${m.toUpperCase()}? Gaz zostanie wyzerowany.`)) return;
+  $("thrArm").checked = false; thrStop(); setUi();
+  await send("mode " + m);
+}
+$("modeEsc").onclick = () => setMode("esc");
+$("modeDc").onclick = () => setMode("dc");
+
+$("btnStop").onclick = () => {
+  $("thrArm").checked = false; thrStop(); send("c"); setUi();
+  if (info) info.servos.forEach((_, i) => { $("sv" + i).value = calOf(i).ctr; $("sw" + i).checked = false; });
+};
+$("btnCenter").onclick = $("btnStop").onclick;
+</script>
+<script>
+// FlexRC config page: DC motor driver (HR8833) options in the throttle card.
+// Everything here needs "Pozwól na gaz", except "Hamuj" (stopping is always allowed).
+"use strict";
+
+function dcControlsEnabled() { return connected && $("thrArm").checked; }
+
+function renderDc(st) {
+  const dc = st && st.dc;
+  const isDc = st && st.mode === "dc";
+  $("dcBox").classList.toggle("hidden", !isDc || !dc); // fw < 0.8 sends no "dc"
+  if (!dc || !isDc) return;
+  const en = dcControlsEnabled();
+  const fq = st.dcFreq;
+  $("dcLive").textContent = `wypełnienie ${dc.duty.toFixed(1)} % · ${fq >= 1000 ? (fq / 1000) + " kHz" : fq + " Hz"}` +
+    (dc.out !== st.thr ? ` · rampa ${dc.out} → ${st.thr} %` : "") + (dc.brake ? " · HAMOWANIE" : "");
+  $("dcFreqPick").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", +b.dataset.f === fq); b.disabled = !en; });
+  [["dcFreq", fq], ["dcMin", st.dcMin], ["dcRamp", dc.ramp]].forEach(([id, v]) => {
+    if (document.activeElement !== $(id)) $(id).value = v;
+    $(id).disabled = !en;
+  });
+  $("dcLin").classList.toggle("on", dc.curve === "lin"); $("dcExp").classList.toggle("on", dc.curve === "exp");
+  $("dcIa2").checked = dc.ia2;
+  $("dcIa2").disabled = !en;
+  $("dcIa2Box").classList.toggle("hidden", !dc.ia2);
+  $("dcFast").classList.toggle("on", dc.decay === "fast"); $("dcSlow").classList.toggle("on", dc.decay === "slow");
+  $("dcFwd").classList.toggle("on", dc.dir === "fwd"); $("dcRev").classList.toggle("on", dc.dir === "rev");
+  ["dcLin", "dcExp", "dcFast", "dcSlow"].forEach((id) => $(id).disabled = !en);
+  const atZero = st.thr === 0 && dc.out === 0;
+  ["dcFwd", "dcRev"].forEach((id) => $(id).disabled = !en || !atZero);
+  $("dcBrake").disabled = !connected;
+}
+
+function dcNum(id, cmd, min, max) {
+  $(id).onchange = (e) => {
+    const v = Math.max(min, Math.min(max, Math.round(+e.target.value)));
+    e.target.value = v;
+    send(cmd + " " + v);
+  };
+}
+dcNum("dcMin", "dcmin", 0, 90);
+dcNum("dcRamp", "dcramp", 0, 2000);
+$("dcFreq").onchange = (e) => {
+  const v = Math.max(500, Math.min(20000, Math.round(+e.target.value)));
+  e.target.value = v;
+  thrStop(); // the receiver zeroes the throttle when the frequency changes
+  send("dcfreq " + v);
+};
+$("dcFreqPick").querySelectorAll("button").forEach((b) => b.onclick = () => { thrStop(); send("dcfreq " + b.dataset.f); });
+$("dcLin").onclick = () => send("dccurve lin");
+$("dcExp").onclick = () => send("dccurve exp");
+$("dcIa2").onchange = (e) => {
+  const on = e.target.checked;
+  if (on && !confirm("Użyć GP10 jako IA2 sterownika DC? nRF24 przestanie działać (CE na tym pinie), gaz spadnie do 0. Wyłączenie: odznacz i zrestartuj ESP.")) {
+    e.target.checked = false; return;
+  }
+  thrStop();
+  send("dcia2 " + (on ? "on" : "off"));
+};
+$("dcFast").onclick = () => send("dcdecay fast");
+$("dcSlow").onclick = () => send("dcdecay slow");
+$("dcFwd").onclick = () => send("dcdir fwd");
+$("dcRev").onclick = () => send("dcdir rev");
+$("dcBrake").onclick = () => { thrTarget = 0; $("thrSlider").value = 0; $("thrVal").textContent = "0 %"; stopThrottleKeepalive(); send("dcbrake"); };
+</script>
+<script>
+// FlexRC config page: Start-up: browser check, tabs, connect button, console, page close.
+"use strict";
+
+if (!("serial" in navigator)) { $("btnConnect").disabled = true; $("btnConnectAll").disabled = true; }
+if (!("usb" in navigator)) $("btnUsb").disabled = true;
+if (!IN_APP && !("serial" in navigator) && !("bluetooth" in navigator)) $("nosupport").classList.remove("hidden");
+
+// ---------- tabs ----------
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
+  $("tab-dash").classList.toggle("hidden", b.dataset.tab !== "dash");
+  $("tab-log").classList.toggle("hidden", b.dataset.tab !== "log");
+  if (b.dataset.tab === "log") { fitLog(); $("log").scrollTop = $("log").scrollHeight; } // lines added while hidden
+});
+
+// ---------- buttons ----------
+$("btnConnect").onclick = () => connected ? disconnect() : connect(false);
+$("btnConnectAll").onclick = () => { if (!connected) connect(true); };
+$("btnUsbReset").onclick = async () => {
+  if (!(port instanceof UsbSerialPort)) return;
+  log("→ reset ESP (RTS), po chwili połącz ponownie", "tx");
+  try { await port.hardReset(); } catch (e) { log("! reset: " + e.message, "bad"); }
+};
+$("btnUsb").onclick = () => { if (!connected) connectUsb(false); };
+$("btnApp").onclick = () => { if (!connected) connectApp(); };
+$("btnBleRe").onclick = () => { if (!connected) connectBleAgain(); };
+$("btnBleOff").onclick = () => {
+  if (confirm("Wyłączyć Bluetooth w ESP do restartu? Połączenie się zerwie; ESP włączy BT znów po odłączeniu i podłączeniu zasilania.")) send("ble off");
+};
+$("calArm").onchange = () => setUi(); // locking does not move the servo
+$("btnBle").onclick = () => { if (!connected) connectBle(false); };
+$("btnBleAll").onclick = () => { if (!connected) connectBle(true); };
+logSerialDiag();
+
+$("btnClear").onclick = () => { $("log").textContent = ""; };
+$("btnSend").onclick = () => { const v = $("cmd").value.trim(); if (v) { send(v); $("cmd").value = ""; } };
+$("cmd").onkeydown = (e) => { if (e.key === "Enter") $("btnSend").onclick(); };
+window.addEventListener("beforeunload", () => { if (connected) { send("t 0"); send("stream off"); } });
+if ("usb" in navigator) navigator.usb.addEventListener("disconnect", (e) => {
+  if (connected && port && port.device === e.device) { log("! urządzenie USB odłączone", "bad"); disconnect(); }
+});
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () => { if (connected) { log("! urządzenie odłączone", "bad"); disconnect(); } });
+// Log tab fills the rest of the screen; only the log itself scrolls.
+function fitLog() {
+  const el = $("log");
+  if ($("tab-log").classList.contains("hidden")) return;
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  const below = $("logCtl").offsetHeight + 12;
+  el.style.height = Math.max(160, window.innerHeight - top - below) + "px";
+  const extra = document.scrollingElement.scrollHeight - window.innerHeight; // margins/padding not counted above
+  if (extra > 0) el.style.height = Math.max(160, el.offsetHeight - extra) + "px";
+}
+window.addEventListener("resize", fitLog);
+$("adv").addEventListener("toggle", fitLog);
+setUi(); // initial button state (primary button per platform)
+</script>
+</body>
+</html>

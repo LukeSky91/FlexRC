@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlexRC – pulpit odbiornika</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>FlexRC</h1>
+  <span id="devinfo">nie połączono</span>
+  <span class="spacer"></span>
+  <button id="btnStop" class="stop" disabled>STOP</button>
+  <button id="btnApp" class="primary hidden">Połącz (USB)</button>
+  <button id="btnBleRe" class="primary hidden" title="Połącz ponownie z tym samym odbiornikiem, bez okna wyboru">Połącz ponownie</button>
+  <button id="btnBle" title="Web Bluetooth: telefon albo komputer z Bluetooth, odbiornik rozgłasza się jako FlexRC-RX">Połącz przez Bluetooth</button>
+  <button id="btnConnectAll" title="Bez filtra USB: pokazuje wszystkie porty szeregowe">Połącz (wszystkie porty)</button>
+  <button id="btnConnect" class="primary">Połącz</button>
+</header>
+<nav>
+  <button data-tab="dash" class="active">Pulpit</button>
+  <button data-tab="log">Log</button>
+</nav>
+<main>
+  <div id="nosupport" class="hidden">
+    Ta przeglądarka nie obsługuje ani Web Serial, ani Web Bluetooth. Użyj Chrome lub Edge na komputerze albo Chrome na Androidzie (Bluetooth).
+  </div>
+
+  <div id="tab-dash">
+    <div class="tiles stat">
+      <div class="tile"><div class="k">Bateria</div><div class="v" id="tBat">–</div><div class="s">z dzielnika</div></div>
+      <div class="tile"><div class="k">Gaz</div><div class="v" id="tThr">–</div><div class="s" id="tMode">tryb –</div></div>
+      <div class="tile"><div class="k">nRF24</div><div class="v" id="tNrf">–</div><div class="s">SPI</div></div>
+      <div class="tile"><div class="k">I2C</div><div class="v" id="tI2cN">–</div><div class="s" id="tI2c">–</div></div>
+      <div class="tile wide"><div class="k" id="tLinkK">Łącze</div><div class="v" id="tAge">–</div><div class="s">ostatnie dane</div></div>
+    </div>
+
+    <section class="card">
+      <h2>Czujniki</h2>
+      <div class="btnrow">
+        <button id="btnGcal" disabled title="Połóż płytkę nieruchomo, pomiar trwa 1 s">Zeruj żyroskop</button>
+        <button id="btnAlt0" disabled>Zeruj wysokość</button>
+      </div>
+      <div class="note gap" id="gcalMsg">Zerowanie żyroskopu: płytka nieruchomo, pomiar 1 s.</div>
+      <div class="tiles sens">
+        <div class="tile"><div class="k">Akcelerometr [g]</div><div class="v sm" id="tAcc">–</div><div class="s" id="tAccS">X / Y / Z</div></div>
+        <div class="tile"><div class="k">Żyroskop [°/s]</div><div class="v sm" id="tGyr">–</div><div class="s" id="tGyrS">X / Y / Z</div></div>
+        <div class="tile"><div class="k">Temp. IMU</div><div class="v" id="tImuT">–</div><div class="s" id="tImuS">MPU</div></div>
+        <div class="tile"><div class="k">Wysokość wzgl.</div><div class="v" id="tAlt">–</div><div class="s">od startu / zerowania</div></div>
+        <div class="tile"><div class="k">Ciśnienie</div><div class="v" id="tHpa">–</div><div class="s">BMP</div></div>
+        <div class="tile"><div class="k">Temp. baro</div><div class="v" id="tBaroT">–</div><div class="s">BMP</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Serwa <span class="spacer"></span><button id="btnCenter" class="sm" disabled>Wszystko na środek</button></h2>
+      <div id="servos"><div class="note">Połącz się z odbiornikiem.</div></div>
+    </section>
+
+    <section class="card" id="calCard">
+      <h2>Kalibracja serw <span id="calDirty" class="badge hidden">niezapisane</span></h2>
+      <label class="chk"><input type="checkbox" id="calArm" disabled> Pozwól na kalibrację</label>
+      <div class="btnrow">
+        <button id="calReset" disabled>Przywróć domyślne</button>
+        <button id="calSave" class="primary" disabled>Zapisz</button>
+      </div>
+      <div class="seg full" id="calPick"></div>
+      <div class="calwarn">Uważaj na mechaniczny ogranicznik: serwo dociśnięte do oporu grzeje się i bierze duży prąd.
+        Najpierw bez popychacza/orczyka. Gdy serwo przestaje się ruszać albo brzęczy, cofnij suwak.</div>
+
+      <h3>1. Szukanie skrajnych położeń (surowy impuls)</h3>
+      <input type="range" id="calRaw" min="500" max="2500" step="5" value="1500" disabled>
+      <div class="btnrow steps">
+        <button class="sm" data-step="-10" disabled>−10</button>
+        <span class="num"><input type="number" id="calRawNum" min="500" max="2500" step="5" value="1500" disabled> µs</span>
+        <button class="sm" data-step="10" disabled>+10</button>
+      </div>
+      <div class="note">Ustaw bieżący impuls jako:</div>
+      <div class="btnrow">
+        <button id="calSetMin" disabled>MIN</button>
+        <button id="calSetCtr" disabled>ŚRODEK</button>
+        <button id="calSetMax" disabled>MAX</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="calRev" disabled> Odwróć kierunek</label>
+      <div class="tiles calv">
+        <div class="tile"><div class="k">MIN</div><div class="v" id="cMin">–</div><div class="s" id="cMinS">µs</div></div>
+        <div class="tile"><div class="k">ŚRODEK</div><div class="v" id="cCtr">–</div><div class="s">µs</div></div>
+        <div class="tile"><div class="k">MAX</div><div class="v" id="cMax">–</div><div class="s" id="cMaxS">µs</div></div>
+        <div class="tile"><div class="k">Zakres</div><div class="v" id="cRange">–</div><div class="s" id="cRangeS">–</div></div>
+      </div>
+      <div class="bad hidden" id="calErr" style="margin-top:8px"></div>
+
+      <h3>2. Test zakresu (przez kalibrację)</h3>
+      <input type="range" id="calLog" min="-100" max="100" step="1" value="0" disabled>
+      <div class="scale"><span>−100</span><span id="calLogVal">0 %</span><span>+100</span></div>
+      <div class="btnrow">
+        <button id="calSweep" disabled>Sweep</button>
+        <button id="calCenter" disabled>Środek</button>
+      </div>
+      <div class="note">Kąty są szacunkowe (~0,09°/µs, typowe serwo). Zakres sterowania to MIN–MAX; środek nie musi być w połowie.</div>
+    </section>
+
+    <section class="card">
+      <h2>Gaz</h2>
+      <div class="note">Tryb wyjścia:</div>
+      <div class="seg full"><button id="modeEsc" disabled>ESC (impuls)</button><button id="modeDc" disabled>DC (HR8833)</button></div>
+      <div class="row">
+        <label><input type="checkbox" id="thrArm" disabled> Pozwól na gaz</label>
+        <span class="note">Bez śmigła. Puszczenie suwaka nie zeruje gazu: użyj STOP albo przesuń na 0.</span>
+      </div>
+      <div class="row">
+        <input type="range" id="thrSlider" min="0" max="100" value="0" disabled style="flex:1">
+        <span id="thrVal" style="width:48px;text-align:right">0 %</span>
+      </div>
+      <div id="dcBox" class="hidden">
+        <h3>Sterownik DC (HR8833)</h3>
+        <div class="note" id="dcLive">wypełnienie – · – Hz</div>
+        <div class="note">Częstotliwość PWM:</div>
+        <div class="seg full" id="dcFreqPick">
+          <button data-f="500">0,5k</button><button data-f="1000">1k</button><button data-f="2000">2k</button><button data-f="5000">5k</button><button data-f="10000">10k</button><button data-f="20000">20k</button>
+        </div>
+        <div class="grid2">
+          <label>Inna [Hz]<input type="number" id="dcFreq" min="500" max="20000" step="100" value="20000"></label>
+          <label>Start silnika [%]<input type="number" id="dcMin" min="0" max="90" step="5" value="50"></label>
+          <label>Rampa 0→100 [ms]<input type="number" id="dcRamp" min="0" max="2000" step="100" value="0"></label>
+          <label>Krzywa<span class="seg full" style="margin:0"><button id="dcLin">liniowa</button><button id="dcExp">kwadrat.</button></span></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="dcIa2"> GP10 jako IA2 (wyłącza nRF24)</label>
+        <div id="dcIa2Box" class="hidden">
+          <div class="note" id="dcIa2Note">GP10 = IA2, nRF wyłączony</div>
+          <div class="grid2">
+            <label>Zanik<span class="seg full" style="margin:0"><button id="dcFast">szybki</button><button id="dcSlow">wolny</button></span></label>
+            <label>Kierunek<span class="seg full" style="margin:0"><button id="dcFwd">naprzód</button><button id="dcRev">wstecz</button></span></label>
+          </div>
+          <div class="btnrow"><button id="dcBrake" class="stop">Hamuj</button></div>
+        </div>
+      </div>
+      <div class="note" id="thrNote">Odbiornik sam zeruje gaz, gdy przez 10 s nie dostanie komendy; strona odświeża ją co 2 s, dopóki jest połączona.</div>
+    </section>
+  </div>
+
+  <div id="tab-log" class="hidden">
+    <div id="log"></div>
+    <div id="logCtl">
+      <div class="cmdline">
+        <input id="cmd" placeholder="komenda, np. help, i2c, bat" autocomplete="off">
+        <button id="btnSend" disabled>Wyślij</button>
+      </div>
+      <div class="row tight">
+        <label><input type="checkbox" id="showJson"> Pokaż linie JSON</label>
+        <span class="spacer"></span>
+        <button id="btnClear" class="sm" title="Czyści tylko widok, nic nie wysyła do ESP">Wyczyść log</button>
+      </div>
+      <details id="adv">
+        <summary>Zaawansowane</summary>
+        <div class="row">
+          <button id="btnBleOff" class="sm" disabled title="ESP przestaje się rozgłaszać do restartu (odłączenie zasilania). Przed lotem, żeby nie zakłócać nRF24.">Wyłącz BT w ESP do restartu</button>
+          <button id="btnBleAll" class="sm" title="Lista wszystkich urządzeń Bluetooth w pobliżu, bez filtra (gdy FlexRC-RX nie pojawia się na liście)">Bluetooth: pokaż wszystkie</button>
+          <button id="btnUsb" class="sm" title="WebUSB: na wielu telefonach Android sterownik systemu trzyma port i połączenie się nie uda">Połącz przez USB (Android)</button>
+          <button id="btnUsbReset" class="sm" disabled title="Tylko przy połączeniu przez USB (Android): zwykły reset ESP do programu, potem połącz ponownie">Reset ESP</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+
+<!-- Classic scripts in this order (no modules, so the page works from file://) -->
+<script src="js/state.js"></script>
+<script src="js/ui-log.js"></script>
+<script src="js/usb-serial.js"></script>
+<script src="js/ble-serial.js"></script>
+<script src="js/app-serial.js"></script>
+<script src="js/serial.js"></script>
+<script src="js/protocol.js"></script>
+<script src="js/ui-dashboard.js"></script>
+<script src="js/ui-servos.js"></script>
+<script src="js/ui-sensors.js"></script>
+<script src="js/ui-throttle.js"></script>
+<script src="js/ui-dc.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
