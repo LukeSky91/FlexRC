@@ -8,13 +8,30 @@
 //   - I2C scan with MPU-6500/9250 and BMP280/BME280 identification
 //   - nRF24 presence over SPI
 //   - battery divider reading
+//
+// Machine interface for the config page (tools/config/index.html):
+//   info          -> {"t":"info",...}
+//   json          -> one {"t":"st",...} status line
+//   stream on|off -> status line every 200 ms
+// Lines starting with '{' are JSON for the page; everything else is for humans.
 
 #include <Arduino.h>
+#include <Preferences.h>
 #include <RF24.h>
 #include <SPI.h>
 #include <Wire.h>
 
 #include "receivers/plane/config.h"
+
+#define FW_NAME "rx_plane"
+#define FW_VERSION "0.2"
+#if defined(RX_PLANE_BOARD_C3ZERO)
+#define FW_BOARD "c3zero"
+#else
+#define FW_BOARD "unknown"
+#endif
+
+static Preferences gPrefs; // NVS namespace "rxplane"
 
 // ---------------------------------------------------------------------------
 // PWM outputs (LEDC)
@@ -104,10 +121,12 @@ static void throttleApply()
     }
 }
 
-static void throttleSetMode(ThrottleMode mode)
+static void throttleSetMode(ThrottleMode mode, bool persist = true)
 {
     gThrottlePct = 0;
     gThrottleMode = mode;
+    if (persist)
+        gPrefs.putUChar("thrMode", (uint8_t)mode);
     if (mode == ThrottleMode::Esc)
         pwmAttach(PIN_THROTTLE, THROTTLE_CHANNEL, SERVO_FREQ_HZ, SERVO_RES_BITS);
     else
@@ -133,8 +152,9 @@ static void outputsInit()
         pwmAttach(SERVO_PINS[i], SERVO_CHANNELS[i], SERVO_FREQ_HZ, SERVO_RES_BITS);
         servoWriteUs(i, SERVO_US_CENTER);
     }
-    // Throttle starts at 0 % in ESC mode: an ESC sees 1000 us from the first pulse.
-    throttleSetMode(ThrottleMode::Esc);
+    // Throttle starts at 0 % in the saved mode (default ESC: an ESC sees 1000 us from the first pulse).
+    const uint8_t saved = gPrefs.getUChar("thrMode", (uint8_t)ThrottleMode::Esc);
+    throttleSetMode(saved == (uint8_t)ThrottleMode::Dc ? ThrottleMode::Dc : ThrottleMode::Esc, false);
 }
 
 static void outputsSafe()
@@ -175,6 +195,12 @@ static void sweepTick()
 
 static RF24 gRadio(PIN_NRF_CE, PIN_NRF_CSN);
 
+// Results of the last checks, reported to the config page.
+static String gI2cJson = "[]"; // e.g. [{"a":"0x68","n":"MPU-9255"}]
+static bool gNrfOk = false;
+static bool gStream = false;
+static uint32_t gStreamLastMs = 0;
+
 static int readReg(uint8_t addr, uint8_t reg)
 {
     Wire.beginTransmission(addr);
@@ -189,27 +215,34 @@ static int readReg(uint8_t addr, uint8_t reg)
 static void i2cScan()
 {
     uint8_t found = 0;
+    String json = "[";
     for (uint8_t addr = 1; addr < 127; ++addr)
     {
         Wire.beginTransmission(addr);
         if (Wire.endTransmission() != 0)
             continue;
         ++found;
+        const char *name = "?";
         Serial.printf("  0x%02X", addr);
         if (addr == 0x68 || addr == 0x69)
         {
             const int who = readReg(addr, 0x75);
-            const char *name = (who == 0x70) ? "MPU-6500" : (who == 0x71) ? "MPU-9250" : (who == 0x73) ? "MPU-9255" : (who == 0x68) ? "MPU-6050" : "nieznany";
+            name = (who == 0x70) ? "MPU-6500" : (who == 0x71) ? "MPU-9250" : (who == 0x73) ? "MPU-9255" : (who == 0x68) ? "MPU-6050" : "MPU?";
             Serial.printf("  WHO_AM_I=0x%02X -> %s", who, name);
         }
         else if (addr == 0x76 || addr == 0x77)
         {
             const int id = readReg(addr, 0xD0);
-            const char *name = (id == 0x58) ? "BMP280" : (id == 0x60) ? "BME280" : "nieznany";
+            name = (id == 0x58) ? "BMP280" : (id == 0x60) ? "BME280" : "BMP?";
             Serial.printf("  chip_id=0x%02X -> %s", id, name);
         }
         Serial.println();
+        char item[40];
+        snprintf(item, sizeof(item), "%s{\"a\":\"0x%02X\",\"n\":\"%s\"}", found > 1 ? "," : "", addr, name);
+        json += item;
     }
+    json += "]";
+    gI2cJson = json;
     if (!found)
         Serial.println("  brak urzadzen I2C (sprawdz zasilanie 3V3, SDA=GP8, SCL=GP9, pull-upy)");
 }
@@ -218,6 +251,7 @@ static void nrfCheck()
 {
     const bool begun = gRadio.begin(&SPI);
     const bool connected = begun && gRadio.isChipConnected();
+    gNrfOk = connected;
     Serial.printf("  nRF24: %s\n", connected ? "OK, odpowiada po SPI" : "BRAK odpowiedzi (sprawdz 3V3, 100 uF, CE/CSN/SCK/MOSI/MISO)");
     if (connected)
         Serial.printf("  wariant: %s\n", gRadio.isPVariant() ? "nRF24L01+" : "nRF24L01 (bez +)");
@@ -230,6 +264,37 @@ static uint32_t batteryMv()
         sum += analogReadMilliVolts(PIN_BATTERY);
     const uint32_t adcMv = sum / BATTERY_AVG_SAMPLES;
     return (adcMv * (BATTERY_R_TOP_OHM + BATTERY_R_BOTTOM_OHM)) / BATTERY_R_BOTTOM_OHM;
+}
+
+// ---------------------------------------------------------------------------
+// JSON lines for the config page
+// ---------------------------------------------------------------------------
+
+static void printInfoJson()
+{
+    Serial.printf("{\"t\":\"info\",\"dev\":\"%s\",\"fw\":\"%s\",\"board\":\"%s\",\"servos\":[", FW_NAME, FW_VERSION, FW_BOARD);
+    for (uint8_t i = 0; i < SERVO_COUNT; ++i)
+        Serial.printf("%s{\"n\":\"%s\",\"pin\":%u}", i ? "," : "", SERVO_NAMES[i], SERVO_PINS[i]);
+    Serial.printf("],\"thrPin\":%u,\"thrTimeoutMs\":%lu}\n", PIN_THROTTLE, (unsigned long)BENCH_THROTTLE_TIMEOUT_MS);
+}
+
+static uint32_t batteryMv();
+
+static void printStatusJson()
+{
+    Serial.print("{\"t\":\"st\",\"ms\":");
+    Serial.print(millis());
+    Serial.print(",\"servo\":[");
+    for (uint8_t i = 0; i < SERVO_COUNT; ++i)
+        Serial.printf("%s%u", i ? "," : "", gServoUs[i]);
+    Serial.print("],\"sweep\":[");
+    for (uint8_t i = 0; i < SERVO_COUNT; ++i)
+        Serial.printf("%s%u", i ? "," : "", gSweep[i] ? 1 : 0);
+    Serial.printf("],\"thr\":%u,\"mode\":\"%s\",\"bat\":%lu,\"nrf\":%s,\"i2c\":",
+                  gThrottlePct, gThrottleMode == ThrottleMode::Esc ? "esc" : "dc",
+                  (unsigned long)batteryMv(), gNrfOk ? "true" : "false");
+    Serial.print(gI2cJson);
+    Serial.println("}");
 }
 
 // ---------------------------------------------------------------------------
@@ -249,6 +314,7 @@ static void printHelp()
     Serial.println(F("  i2c               skan I2C (MPU, BMP)"));
     Serial.println(F("  nrf               test nRF24 po SPI"));
     Serial.println(F("  bat               napiecie z dzielnika"));
+    Serial.println(F("  info | json | stream on|off   dane dla strony (JSON)"));
 }
 
 static void printStat()
@@ -326,6 +392,15 @@ static void handleLine(char *line)
         i2cScan();
     else if (!strcmp(cmd, "nrf"))
         nrfCheck();
+    else if (!strcmp(cmd, "info"))
+        printInfoJson();
+    else if (!strcmp(cmd, "json"))
+        printStatusJson();
+    else if (!strcmp(cmd, "stream") && a1)
+    {
+        gStream = !strcmp(a1, "on");
+        Serial.printf("  stream %s\n", gStream ? "on" : "off");
+    }
     else if (!strcmp(cmd, "bat"))
         Serial.printf("  bateria: %lu mV (bez pakietu ok. 0)\n", (unsigned long)batteryMv());
     else
@@ -357,6 +432,8 @@ static void serialTick()
 
 void setup()
 {
+    gPrefs.begin("rxplane", false);
+
     // Outputs first: servos centred and throttle at 0 % before anything else.
     outputsInit();
 
@@ -381,6 +458,12 @@ void loop()
 {
     serialTick();
     sweepTick();
+
+    if (gStream && millis() - gStreamLastMs >= 200)
+    {
+        gStreamLastMs = millis();
+        printStatusJson();
+    }
 
     if (gThrottlePct > 0 && millis() - gThrottleSetAtMs > BENCH_THROTTLE_TIMEOUT_MS)
     {

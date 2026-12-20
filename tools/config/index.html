@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlexRC – pulpit odbiornika</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --text: #1c1f24; --muted: #6b7280; --line: #e3e5e8;
+    --accent: #2563eb; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --card: #1a1e24; --text: #e8eaed; --muted: #9aa1ab; --line: #2a3038;
+            --accent: #60a5fa; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px;
+           background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 17px; margin: 0; }
+  #devinfo { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.stop { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  nav { display: flex; gap: 4px; padding: 8px 16px 0; }
+  nav button { border-radius: 8px 8px 0 0; border-bottom: none; }
+  nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { padding: 16px; max-width: 980px; margin: 0 auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .s { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+  section.card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  section.card h2 .spacer { flex: 1; }
+  .servo { display: grid; grid-template-columns: 130px 1fr 70px auto; gap: 10px; align-items: center; padding: 6px 0;
+           border-top: 1px solid var(--line); }
+  .servo:first-of-type { border-top: none; }
+  .servo .name { font-weight: 600; } .servo .pin { color: var(--muted); font-size: 12px; }
+  .servo .us { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .seg button { border-radius: 0; } .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; } .seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .note { color: var(--muted); font-size: 13px; }
+  #log { height: 55vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+         padding: 8px 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  #log .tx { color: var(--accent); } #log .js { color: var(--muted); }
+  .cmdline { display: flex; gap: 8px; margin-top: 8px; }
+  .cmdline input { flex: 1; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line);
+                   background: var(--card); color: var(--text); }
+  .hidden { display: none !important; }
+  #nosupport { background: var(--card); border: 1px solid var(--bad); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+  @media (max-width: 560px) { .servo { grid-template-columns: 1fr 70px; } .servo input, .servo .sw { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>FlexRC</h1>
+  <span id="devinfo">nie połączono</span>
+  <span class="spacer"></span>
+  <button id="btnStop" class="stop" disabled>STOP</button>
+  <button id="btnConnect" class="primary">Połącz</button>
+</header>
+<nav>
+  <button data-tab="dash" class="active">Pulpit</button>
+  <button data-tab="log">Log</button>
+</nav>
+<main>
+  <div id="nosupport" class="hidden">
+    Ta przeglądarka nie obsługuje Web Serial. Użyj Chrome lub Edge na komputerze albo Chrome 148+ na Androidzie (kabel USB OTG).
+  </div>
+
+  <div id="tab-dash">
+    <div class="tiles">
+      <div class="tile"><div class="k">Bateria</div><div class="v" id="tBat">–</div><div class="s">z dzielnika</div></div>
+      <div class="tile"><div class="k">Gaz</div><div class="v" id="tThr">–</div><div class="s" id="tMode">tryb –</div></div>
+      <div class="tile"><div class="k">nRF24</div><div class="v" id="tNrf">–</div><div class="s">SPI</div></div>
+      <div class="tile"><div class="k">I2C</div><div class="v" id="tI2cN">–</div><div class="s" id="tI2c">–</div></div>
+      <div class="tile"><div class="k">Łącze USB</div><div class="v" id="tAge">–</div><div class="s">od ostatnich danych</div></div>
+    </div>
+
+    <section class="card">
+      <h2>Serwa <span class="spacer"></span><button id="btnCenter" disabled>Wszystko na środek</button></h2>
+      <div id="servos"><div class="note">Połącz się z odbiornikiem.</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Gaz</h2>
+      <div class="row">
+        <span>Tryb wyjścia:</span>
+        <span class="seg"><button id="modeEsc" disabled>ESC (impuls)</button><button id="modeDc" disabled>DC (HR8833)</button></span>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="thrArm" disabled> Pozwól na gaz</label>
+        <span class="note">Bez śmigła. Puszczenie suwaka nie zeruje gazu: użyj STOP albo przesuń na 0.</span>
+      </div>
+      <div class="row">
+        <input type="range" id="thrSlider" min="0" max="100" value="0" disabled style="flex:1">
+        <span id="thrVal" style="width:48px;text-align:right">0 %</span>
+      </div>
+      <div class="note" id="thrNote">Odbiornik sam zeruje gaz, gdy przez 10 s nie dostanie komendy; strona odświeża ją co 2 s, dopóki jest połączona.</div>
+    </section>
+  </div>
+
+  <div id="tab-log" class="hidden">
+    <div id="log"></div>
+    <div class="cmdline">
+      <input id="cmd" placeholder="komenda, np. help, i2c, nrf, bat" autocomplete="off">
+      <button id="btnSend" disabled>Wyślij</button>
+    </div>
+    <div class="row"><label><input type="checkbox" id="showJson"> Pokaż linie JSON</label></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let port = null, writer = null, reader = null, connected = false;
+let info = null, lastStatus = null, lastRxMs = 0;
+let thrTarget = 0, thrKeepalive = null;
+const pendingServo = {};
+let servoTimer = null;
+
+if (!("serial" in navigator)) { $("nosupport").classList.remove("hidden"); $("btnConnect").disabled = true; }
+
+// ---------- tabs ----------
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
+  $("tab-dash").classList.toggle("hidden", b.dataset.tab !== "dash");
+  $("tab-log").classList.toggle("hidden", b.dataset.tab !== "log");
+});
+
+// ---------- log ----------
+function log(text, cls) {
+  const el = $("log");
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = text;
+  el.appendChild(line);
+  while (el.childNodes.length > 800) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ---------- serial ----------
+async function send(cmd) {
+  if (!writer) return;
+  try { await writer.write(new TextEncoder().encode(cmd + "\n")); }
+  catch (e) { log("! błąd zapisu: " + e.message, "bad"); }
+  if (!/^(json|stream|t )/.test(cmd)) log("→ " + cmd, "tx");
+}
+
+async function connect() {
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });
+  } catch (e) { return; }
+  try { await port.open({ baudRate: 115200 }); }
+  catch (e) { log("! nie mogę otworzyć portu: " + e.message, "bad"); return; }
+  writer = port.writable.getWriter();
+  connected = true;
+  setUi();
+  readLoop();
+  await send("stream off");
+  await send("info");
+  await send("i2c");
+  await send("nrf");
+  await send("stream on");
+}
+
+async function disconnect() {
+  connected = false;
+  stopThrottleKeepalive();
+  try { await send("c"); await send("stream off"); } catch (e) {}
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = writer = reader = null; info = null;
+  setUi();
+}
+
+async function readLoop() {
+  const decoder = new TextDecoder();
+  let buf = "";
+  while (port && port.readable && connected) {
+    reader = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).replace(/\r$/, "");
+          buf = buf.slice(i + 1);
+          handleLine(line);
+        }
+      }
+    } catch (e) {
+      log("! połączenie przerwane: " + e.message, "bad");
+      break;
+    } finally {
+      try { reader.releaseLock(); } catch (e) {}
+    }
+  }
+  if (connected) { connected = false; setUi(); }
+}
+
+function handleLine(line) {
+  if (line.startsWith("{")) {
+    let msg;
+    try { msg = JSON.parse(line); } catch (e) { log(line); return; }
+    lastRxMs = Date.now();
+    if ($("showJson").checked) log(line, "js");
+    if (msg.t === "info") { info = msg; buildServos(); setUi(); }
+    else if (msg.t === "st") { lastStatus = msg; render(); }
+    return;
+  }
+  if (line.startsWith("> json") || line.startsWith("> t ") || line.startsWith("> stream") ||
+      line.startsWith("> s ") || /^  (gaz \d+ % \(|serwo \d \([^,]*\): \d+ us$)/.test(line)) return; // page traffic, keep the log readable
+  log(line);
+}
+
+// ---------- UI ----------
+function setUi() {
+  $("btnConnect").textContent = connected ? "Rozłącz" : "Połącz";
+  $("btnConnect").className = connected ? "" : "primary";
+  ["btnStop", "btnCenter", "modeEsc", "modeDc", "thrArm", "btnSend"].forEach((id) => $(id).disabled = !connected);
+  $("thrSlider").disabled = !connected || !$("thrArm").checked;
+  $("devinfo").textContent = connected
+    ? (info ? `${info.dev} ${info.fw} · ${info.board}` : "połączono, czekam na info…")
+    : "nie połączono";
+  if (!connected) { lastStatus = null; render(); }
+}
+
+function buildServos() {
+  const box = $("servos");
+  box.innerHTML = "";
+  if (!info) return;
+  info.servos.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "servo";
+    row.innerHTML = `
+      <div><div class="name">${s.n}</div><div class="pin">GP${s.pin} · s ${i}</div></div>
+      <input type="range" min="1000" max="2000" step="5" value="1500" id="sv${i}">
+      <div class="us" id="svus${i}">– µs</div>
+      <label class="sw"><input type="checkbox" id="sw${i}"> sweep</label>`;
+    box.appendChild(row);
+    $("sv" + i).oninput = (e) => queueServo(i, e.target.value);
+    $("sw" + i).onchange = (e) => e.target.checked ? send("sweep " + i) : send(`s ${i} ${$("sv" + i).value}`);
+  });
+}
+
+function queueServo(i, us) {
+  pendingServo[i] = us;
+  $("sw" + i).checked = false;
+  if (servoTimer) return;
+  servoTimer = setTimeout(async () => {
+    servoTimer = null;
+    for (const k of Object.keys(pendingServo)) { await send(`s ${k} ${pendingServo[k]}`); delete pendingServo[k]; }
+  }, 50);
+}
+
+function render() {
+  const st = lastStatus;
+  if (!st) {
+    ["tBat", "tThr", "tNrf", "tI2cN", "tAge"].forEach((id) => { $(id).textContent = "–"; $(id).className = "v"; });
+    $("tMode").textContent = "tryb –"; $("tI2c").textContent = "–";
+    return;
+  }
+  $("tBat").textContent = (st.bat / 1000).toFixed(2) + " V";
+  $("tThr").textContent = st.thr + " %";
+  $("tThr").className = "v" + (st.thr > 0 ? " warn" : "");
+  $("tMode").textContent = "tryb " + st.mode.toUpperCase();
+  $("tNrf").textContent = st.nrf ? "OK" : "brak";
+  $("tNrf").className = "v " + (st.nrf ? "ok" : "bad");
+  $("tI2cN").textContent = st.i2c.length;
+  $("tI2c").textContent = st.i2c.length ? st.i2c.map((d) => `${d.n} (${d.a})`).join(", ") : "brak urządzeń";
+  if (st.thr === 0 && thrTarget > 0 && document.activeElement !== $("thrSlider")) {
+    // receiver zeroed the throttle itself (timeout or STOP)
+    thrTarget = 0; $("thrSlider").value = 0; $("thrVal").textContent = "0 %"; stopThrottleKeepalive();
+  }
+  $("modeEsc").classList.toggle("on", st.mode === "esc");
+  $("modeDc").classList.toggle("on", st.mode === "dc");
+  if (info) st.servo.forEach((us, i) => {
+    const el = $("svus" + i); if (el) el.textContent = us + " µs";
+    const sl = $("sv" + i); if (sl && document.activeElement !== sl && !(i in pendingServo)) sl.value = us;
+    const sw = $("sw" + i); if (sw) sw.checked = !!st.sweep[i];
+  });
+}
+
+setInterval(() => {
+  if (!connected || !lastRxMs) return;
+  const age = (Date.now() - lastRxMs) / 1000;
+  $("tAge").textContent = age < 1 ? "na żywo" : age.toFixed(1) + " s";
+  $("tAge").className = "v " + (age < 1 ? "ok" : age < 3 ? "warn" : "bad");
+}, 250);
+
+// ---------- throttle ----------
+function stopThrottleKeepalive() { if (thrKeepalive) { clearInterval(thrKeepalive); thrKeepalive = null; } }
+function thrStop() {
+  thrTarget = 0; $("thrSlider").value = 0; $("thrVal").textContent = "0 %";
+  stopThrottleKeepalive();
+  send("t 0");
+}
+$("thrArm").onchange = () => { if (!$("thrArm").checked) thrStop(); setUi(); };
+$("thrSlider").oninput = (e) => {
+  thrTarget = +e.target.value;
+  $("thrVal").textContent = thrTarget + " %";
+  send("t " + thrTarget);
+  stopThrottleKeepalive();
+  if (thrTarget > 0) thrKeepalive = setInterval(() => connected && send("t " + thrTarget), 2000);
+};
+async function setMode(m) {
+  if (lastStatus && lastStatus.mode === m) return;
+  if (!confirm(`Przełączyć wyjście gazu na ${m.toUpperCase()}? Gaz zostanie wyzerowany.`)) return;
+  $("thrArm").checked = false; thrStop(); setUi();
+  await send("mode " + m);
+}
+$("modeEsc").onclick = () => setMode("esc");
+$("modeDc").onclick = () => setMode("dc");
+
+// ---------- buttons ----------
+$("btnConnect").onclick = () => connected ? disconnect() : connect();
+$("btnStop").onclick = () => {
+  $("thrArm").checked = false; thrStop(); send("c"); setUi();
+  if (info) info.servos.forEach((_, i) => { $("sv" + i).value = 1500; $("sw" + i).checked = false; });
+};
+$("btnCenter").onclick = $("btnStop").onclick;
+$("btnSend").onclick = () => { const v = $("cmd").value.trim(); if (v) { send(v); $("cmd").value = ""; } };
+$("cmd").onkeydown = (e) => { if (e.key === "Enter") $("btnSend").onclick(); };
+window.addEventListener("beforeunload", () => { if (connected) { send("t 0"); send("stream off"); } });
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () => { if (connected) { log("! urządzenie odłączone", "bad"); disconnect(); } });
+</script>
+</body>
+</html>
